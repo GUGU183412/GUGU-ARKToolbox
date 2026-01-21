@@ -1,0 +1,1443 @@
+<Window x:Class="GuguToolbox.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:GuguToolbox.Controls"
+        Title="GUGU的工具箱" 
+        Height="520" 
+        Width="600"
+        Background="Transparent"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <!-- CheckBox Style -->
+        <Style x:Key="ModernCheckBox" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Margin" Value="5"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <!-- Button Style -->
+        <Style x:Key="ModernButton" TargetType="Button">
+            <Setter Property="Background" Value="#FF3C3C3C"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="20,8"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" 
+                                CornerRadius="3"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" 
+                                            VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#FF4C4C4C"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#FF5C5C5C"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <!-- 外层 Border 用于阴影 -->
+    <Border Background="Transparent" 
+            CornerRadius="10" 
+            Margin="10">
+        <Border.Effect>
+            <DropShadowEffect Color="Black" 
+                            Direction="270" 
+                            ShadowDepth="2" 
+                            BlurRadius="10" 
+                            Opacity="0.3"/>
+        </Border.Effect>
+
+        <!-- 内层 Border 用于内容和边框 -->
+        <Border Background="White" 
+                CornerRadius="10" 
+                BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+            <Border.BorderBrush>
+                <LinearGradientBrush EndPoint="0.5,1" StartPoint="0.5,0">
+                    <LinearGradientBrush.RelativeTransform>
+                        <TransformGroup>
+                            <ScaleTransform CenterY="0.5" CenterX="0.4"/>
+                            <SkewTransform CenterX="0.4" CenterY="0.5" AngleX="10"/>
+                            <RotateTransform CenterX="0.4" CenterY="0.5"/>
+                            <TranslateTransform/>
+                        </TransformGroup>
+                    </LinearGradientBrush.RelativeTransform>
+                    <GradientStop Color="#0C000000"/>
+                    <GradientStop Color="White" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.BorderBrush>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Title Bar -->
+                <Grid Grid.Row="0" Height="40">
+                    <!-- Title with Icon -->
+                    <StackPanel Orientation="Horizontal" 
+                                HorizontalAlignment="Left" 
+                                VerticalAlignment="Center"
+                                Margin="15,0,0,0">
+                        <!-- Icon -->
+                        <Image Source="icon.png" 
+                               Width="24" 
+                               Height="24" 
+                               Margin="0,0,10,0"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <TextBlock FontSize="18" Foreground="#E5000000" VerticalAlignment="Center">
+                            <Run Text="GUGU的工具箱" FontWeight="Bold"/>
+                            <Run Text=" (F10)" FontSize="18" Foreground="#FF4A9EFF" FontWeight="Bold"/>
+                            <Run Text=" v0.1.4-beta" FontSize="11" Foreground="#8C000000" FontWeight="Normal"/>
+                        </TextBlock>
+                        <!-- Title Text -->
+                    </StackPanel>
+
+                    <!-- Close Button -->
+                    <Button 
+                Content="✕" 
+                HorizontalAlignment="Left" 
+                VerticalAlignment="Center"
+                Width="40" 
+                Height="40"
+                Background="Transparent"
+                Foreground="Black"
+                FontSize="18"
+                FontWeight="Bold"
+                BorderThickness="0"
+                Click="CloseButton_Click"
+                Cursor="Hand"
+                Margin="538,0,0,0">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="Foreground" Value="Black"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}" 
+                                        CornerRadius="0,10,0,0">
+                                                <ContentPresenter HorizontalAlignment="Center" 
+                                                    VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="#FFDDDDDD"/>
+                                        <Setter Property="Foreground" Value="#FF610000"/>
+                                    </Trigger>
+                                    <Trigger Property="IsPressed" Value="True">
+                                        <Setter Property="Background" Value="#FFCCCCCC"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </Grid>
+
+                <!-- TabControl Content Area -->
+                <TabControl Grid.Row="1" Margin="15,10,15,15" BorderThickness="0" Background="White" Width="548">
+                    <!-- Tab 1: Environment Effects -->
+                    <controls:RoundedTabItem Header="环境设置" 
+                                         Height="32" 
+                                         Width="108"
+                                         CornerRadius="5,5,0,0" UnselectedBackground="#0C000000">
+                        <Grid Margin="15">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0">
+                                <!-- Instructions -->
+                                <TextBlock Text="设置说明：" 
+                                   Foreground="Black" 
+                                   FontSize="16" 
+                                   FontWeight="Bold"
+                                   Margin="0,0,0,8" Height="22"/>
+                                <TextBlock Text="1. 在需要关闭的效果上面打上勾点使用" 
+                                   Foreground="#8C000000" 
+                                   FontSize="12"
+                                   Margin="0,0,0,5"/>
+                                <TextBlock Foreground="#8C000000" 
+                                   FontSize="12"
+                                   Margin="0,0,0,15">
+                                    <Run Text="2. 按 "/>
+                                    <Run Text="F10" FontWeight="Bold" Foreground="#FF4A9EFF"/>
+                                    <Run Text=" 键可快速打开此工具"/>
+                                </TextBlock>
+                                <Border Background="#FFF5F5F5" 
+                                      CornerRadius="8" 
+                                      Padding="15"
+                                      BorderBrush="#FFDDDDDD"
+                                      BorderThickness="1" Height="192" Width="512">
+                                    <Grid Height="164">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition/>
+                                            <ColumnDefinition/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+
+                                        <!-- Left Column -->
+                                        <CheckBox x:Name="chkRemoveSomeLight" 
+                                          Content="去除一些光影" Grid.Column="0"
+                                          Style="{StaticResource ModernCheckBox}"
+                                          IsChecked="True" Margin="5,8,5,8" Foreground="Black"/>
+
+                                        <CheckBox x:Name="chkRemoveUnderwater" 
+                                          Content="去除水下黑暗" 
+                                          Grid.Row="1" Grid.Column="0"
+                                          Style="{StaticResource ModernCheckBox}"
+                                          IsChecked="True" Margin="5,8,5,8" Foreground="Black"/>
+
+                                        <CheckBox x:Name="chkRemoveWaterReflection" 
+                                          Content="去除水面反光" 
+                                          Grid.Row="2" Grid.Column="0"
+                                          Style="{StaticResource ModernCheckBox}"
+                                          IsChecked="True" Margin="5,8,5,8" Foreground="Black" Height="16"/>
+
+                                        <CheckBox x:Name="chkCloseSomeTreeLight" 
+                                          Content="关闭一些树林光效" 
+                                          Grid.Row="3" Grid.Column="0"
+                                          Style="{StaticResource ModernCheckBox}"
+                                          IsChecked="True" Margin="5,8,5,8" Foreground="Black"/>
+
+                                        <CheckBox x:Name="chkRemoveGroundGrass" 
+                                          Content="去除地面一些杂草和小石头" 
+                                          Grid.Row="4" Grid.Column="0"
+                                          Style="{StaticResource ModernCheckBox}"
+                                          IsChecked="True" Margin="5,8,5,8" Foreground="Black"/>
+
+                                        <!-- Right Column -->
+                                        <CheckBox x:Name="chkRemoveWaterSurface" 
+                                          Content="除水表面" Grid.Column="1"
+                                          Style="{StaticResource ModernCheckBox}"
+                                          IsChecked="True" Margin="15,8,5,8" Foreground="Black"/>
+
+                                        <CheckBox x:Name="chkRemoveVolumetricCloud" 
+                                          Content="去除云层" 
+                                          Grid.Row="1" Grid.Column="1"
+                                          Style="{StaticResource ModernCheckBox}"
+                                          IsChecked="True" Margin="15,8,5,8" Foreground="Black"/>
+                                        
+                                        <CheckBox x:Name="chkRemoveFog" 
+                                          Content="去除雾气" 
+                                          Grid.Row="2" Grid.Column="1"
+                                          Style="{StaticResource ModernCheckBox}"
+                                          IsChecked="True" Margin="15,8,5,8" Foreground="Black"/>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Checkboxes Grid with Background -->
+                            </StackPanel>
+
+                            <!-- Bottom Buttons -->
+                            <Grid Grid.Row="1" Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Select All Button -->
+                                <Button Grid.Column="0"
+                                        Content="全选"
+                                        Width="60"
+                                        Height="32"
+                                        Background="#FF4A9EFF"
+                                        Foreground="White"
+                                        FontSize="13"
+                                        BorderThickness="0"
+                                        Cursor="Hand"
+                                        Click="SelectAllButton_Click"
+                                        Margin="0,20,10,0">
+                                    <Button.Style>
+                                        <Style TargetType="Button">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border Background="{TemplateBinding Background}" 
+                                                                CornerRadius="3"
+                                                                Padding="10,6">
+                                                            <ContentPresenter HorizontalAlignment="Center" 
+                                                                            VerticalAlignment="Center"/>
+                                                        </Border>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background" Value="#FF5AAFFF"/>
+                                                </Trigger>
+                                                <Trigger Property="IsPressed" Value="True">
+                                                    <Setter Property="Background" Value="#FF3A8FDF"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+
+                                <!-- Clear All Button -->
+                                <Button Grid.Column="1"
+                                        Content="清空"
+                                        Width="60"
+                                        Height="32"
+                                        Background="#FFAAAAAA"
+                                        Foreground="White"
+                                        FontSize="13"
+                                        BorderThickness="0"
+                                        Cursor="Hand"
+                                        Click="ClearAllButton_Click" Margin="0,20,0,0">
+                                    <Button.Style>
+                                        <Style TargetType="Button">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border Background="{TemplateBinding Background}" 
+                                                                CornerRadius="3"
+                                                                Padding="10,6">
+                                                            <ContentPresenter HorizontalAlignment="Center" 
+                                                                            VerticalAlignment="Center"/>
+                                                        </Border>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background" Value="#FFBBBBBB"/>
+                                                </Trigger>
+                                                <Trigger Property="IsPressed" Value="True">
+                                                    <Setter Property="Background" Value="#FF999999"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+
+                                <!-- Apply Button -->
+                                <Button Grid.Column="3"
+                                        Content="使用" 
+                                        Width="80"
+                                        Height="32"
+                                        Background="#BF000000"
+                                        Foreground="White"
+                                        FontSize="14"
+                                        BorderThickness="0"
+                                        Cursor="Hand"
+                                        Click="ApplyButton_Click" Margin="0,20,0,0" BorderBrush="Black">
+                                    <Button.Style>
+                                        <Style TargetType="Button">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border Background="{TemplateBinding Background}" 
+                                                                CornerRadius="3"
+                                                                Padding="10,6">
+                                                            <ContentPresenter HorizontalAlignment="Center" 
+                                                                            VerticalAlignment="Center"/>
+                                                        </Border>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background" Value="#CF000000"/>
+                                                </Trigger>
+                                                <Trigger Property="IsPressed" Value="True">
+                                                    <Setter Property="Background" Value="#AF000000"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </Grid>
+                        </Grid>
+                    </controls:RoundedTabItem>
+
+                    <!-- Tab 2: Auto Clicker -->
+                    <controls:RoundedTabItem Header="连点器" 
+                                         Height="32" 
+                                         Width="108"
+                                         CornerRadius="5,5,0,0" UnselectedBackground="#0C000000">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Width="544">
+                            <StackPanel Margin="15">
+                                <!-- Instructions -->
+                                <TextBlock Text="连点器设置" 
+                                   Foreground="Black" 
+                                   FontSize="16" 
+                                   FontWeight="Bold"
+                                   Margin="0,0,0,10"/>
+
+                                <!-- Key Settings -->
+                                <GroupBox Header="按键设置" Margin="0,0,0,10" Padding="10">
+                                    <StackPanel>
+                                        <TextBlock Text="选择连点按键类型：" Foreground="Black" Margin="0,0,0,8"/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                            <RadioButton x:Name="rbKeyboard" Content="键盘按键" 
+                                                       GroupName="KeyType" IsChecked="True" 
+                                                       Foreground="Black" Margin="0,0,30,0"/>
+                                            <RadioButton x:Name="rbMouse" Content="鼠标按键" 
+                                                       GroupName="KeyType" 
+                                                       Foreground="Black"/>
+                                        </StackPanel>
+
+                                        <StackPanel x:Name="pnlKeyboard" Margin="0,5,0,0">
+                                            <TextBlock Text="键盘按键：" Foreground="Black" Margin="0,0,0,5"/>
+                                            <Border CornerRadius="5" 
+                                                  BorderBrush="#FFCCCCCC" 
+                                                  BorderThickness="1"
+                                                  Background="White">
+                                                <TextBox x:Name="txtKey" Height="30" MaxLength="1" 
+                                                       FontSize="14" Padding="5"
+                                                       BorderThickness="0"
+                                                       Background="Transparent"
+                                                       PreviewKeyDown="TxtKey_PreviewKeyDown"/>
+                                            </Border>
+                                        </StackPanel>
+
+                                        <StackPanel x:Name="pnlMouse" Margin="0,5,0,0" Visibility="Collapsed">
+                                            <TextBlock Text="鼠标按键：" Foreground="Black" Margin="0,0,0,5"/>
+                                            <Border CornerRadius="5" 
+                                                  BorderBrush="#FFCCCCCC" 
+                                                  BorderThickness="1"
+                                                  Background="White">
+                                                <ComboBox x:Name="cmbMouseButton" Height="30" FontSize="14"
+                                                        BorderThickness="0"
+                                                        Background="Transparent">
+                                                    <ComboBoxItem Content="左键" IsSelected="True"/>
+                                                    <ComboBoxItem Content="右键"/>
+                                                    <ComboBoxItem Content="中键"/>
+                                                </ComboBox>
+                                            </Border>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </GroupBox>
+
+                                <!-- Control Buttons -->
+                                <GroupBox Header="控制" Margin="0,0,0,10" Padding="10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- 连点按钮 -->
+                                        <Button x:Name="btnToggle" 
+                                              Grid.Column="0"
+                                              Content="启动连点 (F8)" 
+                                              Height="35"
+                                              Background="#FF4A9EFF" 
+                                              Foreground="White"
+                                              FontSize="13" 
+                                              FontWeight="Bold"
+                                              Click="BtnToggle_Click" 
+                                              Cursor="Hand">
+                                            <Button.Style>
+                                                <Style TargetType="Button">
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border Background="{TemplateBinding Background}" 
+                                                                      CornerRadius="5" Padding="10,8">
+                                                                    <ContentPresenter HorizontalAlignment="Center" 
+                                                                                    VerticalAlignment="Center"/>
+                                                                </Border>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background" Value="#FF5AAFFF"/>
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+
+                                        <!-- 长按按钮 -->
+                                        <Button x:Name="btnHold" 
+                                              Grid.Column="2"
+                                              Content="启动长按 (F7)" 
+                                              Height="35"
+                                              Background="#FF9866BB" 
+                                              Foreground="White"
+                                              FontSize="13" 
+                                              FontWeight="Bold"
+                                              Click="BtnHold_Click" 
+                                              Cursor="Hand">
+                                            <Button.Style>
+                                                <Style TargetType="Button">
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border Background="{TemplateBinding Background}" 
+                                                                      CornerRadius="5" Padding="10,8">
+                                                                    <ContentPresenter HorizontalAlignment="Center" 
+                                                                                    VerticalAlignment="Center"/>
+                                                                </Border>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background" Value="#FFAA7ACC"/>
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                    </Grid>
+                                </GroupBox>
+
+                                <!-- Custom Interval Settings -->
+                                <Border Background="#FFF5F5F5" 
+                                      CornerRadius="8" 
+                                      Padding="15"
+                                      BorderBrush="#FFDDDDDD"
+                                      BorderThickness="1"
+                                      Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="连点间隔设置" 
+                                                 Foreground="Black" 
+                                                 FontSize="14"
+                                                 FontWeight="Bold"
+                                                 Margin="0,0,0,10"/>
+
+                                        <TextBlock Text="自定义间隔时间（秒）：" 
+                                                 Foreground="Black" 
+                                                 FontSize="12"
+                                                 Margin="0,0,0,8"/>
+
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="80"/>
+                                                <ColumnDefinition Width="70"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <Border Grid.Column="0"
+                                                  CornerRadius="5" 
+                                                  BorderBrush="#FFCCCCCC" 
+                                                  BorderThickness="1"
+                                                  Background="White">
+                                                <TextBox x:Name="txtCustomInterval" 
+                                                       Height="32"
+                                                       FontSize="13"
+                                                       Padding="8,5"
+                                                       BorderThickness="0"
+                                                       Background="Transparent"
+                                                       VerticalContentAlignment="Center"
+                                                       Text="0.1"/>
+                                            </Border>
+
+                                            <TextBlock Grid.Column="1" 
+                                                     Text="(0.01-100)" 
+                                                     FontSize="11"
+                                                     Foreground="#8C000000"
+                                                     VerticalAlignment="Center"
+                                                     Margin="8,0,0,0"/>
+
+                                            <Button x:Name="btnSetCustom" 
+                                                  Grid.Column="2"
+                                                  Content="设置" 
+                                                  Height="32"
+                                                  Background="#FF2196F3" 
+                                                  Foreground="White"
+                                                  FontSize="13"
+                                                  Click="BtnSetCustom_Click"
+                                                  Cursor="Hand">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Template">
+                                                            <Setter.Value>
+                                                                <ControlTemplate TargetType="Button">
+                                                                    <Border Background="{TemplateBinding Background}" 
+                                                                          CornerRadius="4" 
+                                                                          BorderThickness="0">
+                                                                        <ContentPresenter HorizontalAlignment="Center" 
+                                                                                        VerticalAlignment="Center"/>
+                                                                    </Border>
+                                                                </ControlTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="Background" Value="#FF42A5F5"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                        </Grid>
+
+                                        <TextBlock x:Name="txtIntervalStatus" 
+                                                 Text="当前间隔：0.1秒（每秒10次）" 
+                                                 Foreground="#FF4A9EFF"
+                                                 FontSize="12"
+                                                 FontWeight="Bold"
+                                                 Margin="0,10,0,10"/>
+
+                                        <!-- Preset Mode Buttons -->
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="10"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <Button x:Name="btnHighSpeed" 
+                                                  Grid.Column="0"
+                                                  Content="高速模式 (0.1秒)" 
+                                                  Height="40"
+                                                  Background="#FF4CAF50" 
+                                                  Foreground="White"
+                                                  FontSize="13"
+                                                  Click="BtnHighSpeed_Click"
+                                                  Cursor="Hand">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Template">
+                                                            <Setter.Value>
+                                                                <ControlTemplate TargetType="Button">
+                                                                    <Border Background="{TemplateBinding Background}" 
+                                                                          CornerRadius="5" 
+                                                                          BorderThickness="0">
+                                                                        <ContentPresenter HorizontalAlignment="Center" 
+                                                                                        VerticalAlignment="Center"/>
+                                                                    </Border>
+                                                                </ControlTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="Background" Value="#FF66BB6A"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+
+                                            <Button x:Name="btnUltraSpeed" 
+                                                  Grid.Column="2"
+                                                  Content="极速模式 (0.01秒)" 
+                                                  Height="40"
+                                                  Background="#FFFF9800" 
+                                                  Foreground="White"
+                                                  FontSize="13"
+                                                  Click="BtnUltraSpeed_Click"
+                                                  Cursor="Hand">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Template">
+                                                            <Setter.Value>
+                                                                <ControlTemplate TargetType="Button">
+                                                                    <Border Background="{TemplateBinding Background}" 
+                                                                          CornerRadius="5" 
+                                                                          BorderThickness="0">
+                                                                        <ContentPresenter HorizontalAlignment="Center" 
+                                                                                        VerticalAlignment="Center"/>
+                                                                    </Border>
+                                                                </ControlTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="Background" Value="#FFFFA726"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Test Area -->
+                                <GroupBox Header="测试区域" Padding="10">
+                                    <StackPanel>
+                                        <TextBlock Text="键盘测试：" Foreground="Black" Margin="0,0,0,5"/>
+                                        <Border CornerRadius="5" 
+                                              BorderBrush="#FFCCCCCC" 
+                                              BorderThickness="1"
+                                              Background="White">
+                                            <TextBox x:Name="txtTest" Height="60" TextWrapping="Wrap" 
+                                                   AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                                                   BorderThickness="0"
+                                                   Background="Transparent"
+                                                   FontSize="12"/>
+                                        </Border>
+
+                                        <TextBlock Text="鼠标测试：" Foreground="Black" Margin="0,10,0,5"/>
+                                        <Button x:Name="btnTest" Content="点击测试按钮" 
+                                              Height="40" Background="#FFEEEEEE"
+                                              Foreground="Black" FontSize="13"
+                                              Click="BtnTest_Click">
+                                            <Button.Style>
+                                                <Style TargetType="Button">
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border Background="{TemplateBinding Background}" 
+                                                                      BorderBrush="#FFCCCCCC" BorderThickness="1"
+                                                                      CornerRadius="3" Padding="10">
+                                                                    <ContentPresenter HorizontalAlignment="Center" 
+                                                                                    VerticalAlignment="Center"/>
+                                                                </Border>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background" Value="#FFDDDDDD"/>
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                    </StackPanel>
+                                </GroupBox>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </controls:RoundedTabItem>
+
+                    <!-- Tab 3: Map Markers -->
+                    <controls:RoundedTabItem Header="地图标记" 
+                                         Height="32" 
+                                         Width="108"
+                                         CornerRadius="5,5,0,0" UnselectedBackground="#0C000000">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Width="548">
+                            <StackPanel Margin="15">
+                                <!-- Title -->
+                                <TextBlock Text="一键预设地图标记" 
+                                   Foreground="Black" 
+                                   FontSize="16" 
+                                   FontWeight="Bold"
+                                   Margin="0,0,0,5"/>
+
+                                <!-- Usage Tip -->
+                                <Border Background="#0C006AFF" 
+                                        BorderBrush="#FF4A9EFF" 
+                                        BorderThickness="1" 
+                                        CornerRadius="3"
+                                        Padding="10,8"
+                                        Margin="0,0,0,15">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="💡" 
+                                                 FontSize="14" 
+                                                 Margin="0,0,8,0"
+                                                 VerticalAlignment="Center"/>
+                                        <TextBlock TextWrapping="Wrap" 
+                                                 Foreground="#FF1976D2" 
+                                                 FontSize="12"
+                                                 VerticalAlignment="Center">
+                                            <Run Text="使用提示： 选择预设文件后，程序将自动修改游戏配置文件中的地图标记"/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Config File Detection -->
+                                <GroupBox Header="配置文件" Margin="0,0,0,15" Padding="10">
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            
+                                            <!-- Status Display -->
+                                            <Border Background="#FFF5F5F5" 
+                                                  BorderBrush="#FFCCCCCC" 
+                                                  BorderThickness="1" 
+                                                  CornerRadius="5"
+                                                  Padding="10"
+                                                  Grid.Column="0"
+                                                  Margin="0,0,10,0"
+                                                  MouseLeftButtonDown="TxtConfigPath_MouseDoubleClick"
+                                                  Cursor="Hand">
+                                                <TextBlock x:Name="txtConfigStatus" 
+                                                       Text="📄 未读取配置文件"
+                                                       Foreground="#FF666666"
+                                                       VerticalAlignment="Center"
+                                                       TextWrapping="Wrap"/>
+                                            </Border>
+                                            
+                                            <!-- Read Config Button -->
+                                            <Button Content="读取配置文件" 
+                                                  Grid.Column="1"
+                                                  Background="#FF4A9EFF"
+                                                  Foreground="White"
+                                                  BorderThickness="0"
+                                                  Padding="15,8"
+                                                  Cursor="Hand"
+                                                  Click="BtnDetectConfig_Click">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Template">
+                                                            <Setter.Value>
+                                                                <ControlTemplate TargetType="Button">
+                                                                    <Border Background="{TemplateBinding Background}" 
+                                                                          CornerRadius="5" 
+                                                                          Padding="{TemplateBinding Padding}">
+                                                                        <ContentPresenter HorizontalAlignment="Center" 
+                                                                                        VerticalAlignment="Center"/>
+                                                                    </Border>
+                                                                </ControlTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="Background" Value="#FF5AB4FF"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                        </Grid>
+                                        
+                                        <!-- Manual Selection Tip -->
+                                        <TextBlock Text="💡 提示：如果自动读取失败，点击上方状态框可手动选择配置文件" 
+                                                 Foreground="#FF999999" 
+                                                 FontSize="11"
+                                                 Margin="0,8,0,0"
+                                                 TextWrapping="Wrap"
+                                                 MouseLeftButtonDown="TxtConfigPath_MouseDoubleClick"
+                                                 Cursor="Hand"/>
+                                    </StackPanel>
+                                </GroupBox>
+
+                                <!-- Current Markers Info -->
+                                <GroupBox Header="当前标记" Margin="0,0,0,15" Padding="10">
+                                    <StackPanel>
+                                        <TextBlock x:Name="txtCurrentMarkers" 
+                                                 Text="当前标记数量：0 个"
+                                                 Foreground="Black" 
+                                                 FontSize="13"
+                                                 Margin="0,0,0,10"/>
+                                        
+                                        <!-- Operation Buttons -->
+                                        <TextBlock Text="预设操作：" Foreground="Black" Margin="0,0,0,5"/>
+                                        
+                                        <!-- Three Buttons in One Row -->
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="8"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="8"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            
+                                            <!-- Export Button -->
+                                            <Button Content="📤 导出预设" 
+                                                  Grid.Column="0"
+                                                  Height="45"
+                                                  Background="#FF2196F3"
+                                                  Foreground="White"
+                                                  FontSize="13"
+                                                  BorderThickness="0"
+                                                  Cursor="Hand"
+                                                  Click="BtnExportPreset_Click">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Template">
+                                                            <Setter.Value>
+                                                                <ControlTemplate TargetType="Button">
+                                                                    <Border Background="{TemplateBinding Background}" 
+                                                                          CornerRadius="5">
+                                                                        <ContentPresenter HorizontalAlignment="Center" 
+                                                                                        VerticalAlignment="Center"/>
+                                                                    </Border>
+                                                                </ControlTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="Background" Value="#FF42A5F5"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                            
+                                            <!-- Add Markers Button -->
+                                            <Button Content="➕ 添加标记" 
+                                                  Grid.Column="2"
+                                                  Height="45"
+                                                  Background="#FFFF9800"
+                                                  Foreground="White"
+                                                  FontSize="13"
+                                                  BorderThickness="0"
+                                                  Cursor="Hand"
+                                                  Click="BtnAddMarkers_Click">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Template">
+                                                            <Setter.Value>
+                                                                <ControlTemplate TargetType="Button">
+                                                                    <Border Background="{TemplateBinding Background}" 
+                                                                          CornerRadius="5">
+                                                                        <ContentPresenter HorizontalAlignment="Center" 
+                                                                                        VerticalAlignment="Center"/>
+                                                                    </Border>
+                                                                </ControlTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="Background" Value="#FFFFA726"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                            
+                                            <!-- Replace Preset Button -->
+                                            <Button Content="🔄 替换预设" 
+                                                  Grid.Column="4"
+                                                  Height="45"
+                                                  Background="#FF9C27B0"
+                                                  Foreground="White"
+                                                  FontSize="13"
+                                                  BorderThickness="0"
+                                                  Cursor="Hand"
+                                                  Click="BtnReplacePreset_Click">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Template">
+                                                            <Setter.Value>
+                                                                <ControlTemplate TargetType="Button">
+                                                                    <Border Background="{TemplateBinding Background}" 
+                                                                          CornerRadius="5">
+                                                                        <ContentPresenter HorizontalAlignment="Center" 
+                                                                                        VerticalAlignment="Center"/>
+                                                                    </Border>
+                                                                </ControlTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="Background" Value="#FFAB47BC"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                        </Grid>
+                                        
+                                        <!-- Operation Tips -->
+                                        <Border Background="#FFF9F9F9" 
+                                              BorderBrush="#FFE0E0E0" 
+                                              BorderThickness="1" 
+                                              CornerRadius="5"
+                                              Padding="10"
+                                              Margin="0,10,0,0">
+                                            <StackPanel>
+                                                <TextBlock Foreground="#FF666666" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4">
+                                                    <Run Text="📤 导出预设：" FontWeight="Bold" Foreground="#FF2196F3"/>
+                                                    <Run Text="将当前配置文件中的所有地图标记导出为预设文件，可用于备份或分享。"/>
+                                                </TextBlock>
+                                                <TextBlock Foreground="#FF666666" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4">
+                                                    <Run Text="➕ 添加标记：" FontWeight="Bold" Foreground="#FFFF9800"/>
+                                                    <Run Text="在保留现有标记的基础上，添加预设文件中的新标记。"/>
+                                                </TextBlock>
+                                                <TextBlock Foreground="#FF666666" FontSize="11" TextWrapping="Wrap">
+                                                    <Run Text="🔄 替换预设：" FontWeight="Bold" Foreground="#FF9C27B0"/>
+                                                    <Run Text="删除所有现有标记，完全替换为预设文件中的标记。"/>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </Border>
+                                        
+                                        <!-- Clear All Markers Button -->
+                                        <Button Content="🗑️ 清除所有标记" 
+                                              Margin="0,10,0,0"
+                                              Height="32"
+                                              Background="#FFF44336"
+                                              Foreground="White"
+                                              FontSize="12"
+                                              BorderThickness="0"
+                                              Cursor="Hand"
+                                              Click="BtnClearAllMarkers_Click">
+                                            <Button.Style>
+                                                <Style TargetType="Button">
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border Background="{TemplateBinding Background}" 
+                                                                      CornerRadius="5">
+                                                                    <ContentPresenter HorizontalAlignment="Center" 
+                                                                                    VerticalAlignment="Center"/>
+                                                                </Border>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background" Value="#FFEF5350"/>
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <TextBlock Text="⚠️ 清除操作将删除配置文件中的所有地图标记，恢复到初始状态" 
+                                                 Foreground="#FF999999" 
+                                                 FontSize="10"
+                                                 Margin="0,5,0,0"
+                                                 TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </GroupBox>
+
+                                <!-- Preset Library -->
+                                <GroupBox Header="预设库" Margin="0,0,0,15" Padding="10">
+                                    <StackPanel>
+                                        <!-- Library Source Selection -->
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            
+                                            <TextBlock Text="预设来源：" 
+                                                     Foreground="#FF666666"
+                                                     FontSize="12"
+                                                     VerticalAlignment="Center"
+                                                     Margin="0,0,8,0"/>
+                                            
+                                            <Border Grid.Column="1"
+                                                  Background="White"
+                                                  BorderBrush="#FFCCCCCC"
+                                                  BorderThickness="1"
+                                                  CornerRadius="5"
+                                                  Margin="0,0,8,0">
+                                                <ComboBox x:Name="cmbPresetSource" 
+                                                        Height="26"
+                                                        SelectedIndex="0"
+                                                        BorderThickness="0"
+                                                        Background="Transparent"
+                                                        Padding="8,4"
+                                                        SelectionChanged="CmbPresetSource_SelectionChanged">
+                                                    <ComboBoxItem Content="📦 内置预设"/>
+                                                    <ComboBoxItem Content="📁 自定义文件夹"/>
+                                                </ComboBox>
+                                            </Border>
+                                            
+                                            <Button x:Name="btnSelectPresetFolder" 
+                                                  Grid.Column="2"
+                                                  Content="选择文件夹"
+                                                  Background="#FF757575"
+                                                  Foreground="White"
+                                                  BorderThickness="0"
+                                                  Padding="10,5"
+                                                  Cursor="Hand"
+                                                  Visibility="Collapsed"
+                                                  Click="BtnSelectPresetFolder_Click">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Template">
+                                                            <Setter.Value>
+                                                                <ControlTemplate TargetType="Button">
+                                                                    <Border Background="{TemplateBinding Background}" 
+                                                                          CornerRadius="5" 
+                                                                          Padding="{TemplateBinding Padding}">
+                                                                        <ContentPresenter HorizontalAlignment="Center" 
+                                                                                        VerticalAlignment="Center"/>
+                                                                    </Border>
+                                                                </ControlTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="Background" Value="#FF9E9E9E"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                        </Grid>
+                                        
+                                        <!-- Preset List -->
+                                        <TextBlock Text="可用预设：" Foreground="#FF666666" FontSize="12" Margin="0,0,0,5"/>
+                                        <Border Background="White" 
+                                              BorderBrush="#FFCCCCCC" 
+                                              BorderThickness="1" 
+                                              CornerRadius="5"
+                                              MaxHeight="120"
+                                              Margin="0,0,0,10">
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                                <StackPanel x:Name="presetLibraryList" Margin="5">
+                                                    <TextBlock Text="加载中..." 
+                                                             Foreground="#FFCCCCCC" 
+                                                             FontSize="12"
+                                                             HorizontalAlignment="Center"
+                                                             Margin="0,15"/>
+                                                </StackPanel>
+                                            </ScrollViewer>
+                                        </Border>
+                                        
+                                        <!-- Preview Header -->
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            
+                                            <TextBlock x:Name="txtPreviewInfo" 
+                                                     Text="📂 请从上方列表选择预设"
+                                                     Foreground="#FF999999"
+                                                     FontSize="12"
+                                                     VerticalAlignment="Center"/>
+                                            
+                                            <Button Content="选择其他文件" 
+                                                  Grid.Column="1"
+                                                  Background="#FF9E9E9E"
+                                                  Foreground="White"
+                                                  BorderThickness="0"
+                                                  Padding="10,5"
+                                                  FontSize="11"
+                                                  Cursor="Hand"
+                                                  Click="BtnSelectPresetPreview_Click">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Template">
+                                                            <Setter.Value>
+                                                                <ControlTemplate TargetType="Button">
+                                                                    <Border Background="{TemplateBinding Background}" 
+                                                                          CornerRadius="5" 
+                                                                          Padding="{TemplateBinding Padding}">
+                                                                        <ContentPresenter HorizontalAlignment="Center" 
+                                                                                        VerticalAlignment="Center"/>
+                                                                    </Border>
+                                                                </ControlTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="Background" Value="#FFB0B0B0"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                        </Grid>
+                                        
+                                        <!-- Preview List -->
+                                        <Border Background="White" 
+                                              BorderBrush="#FFCCCCCC" 
+                                              BorderThickness="1" 
+                                              CornerRadius="5"
+                                              MaxHeight="150">
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                                <StackPanel x:Name="previewMarkerList" Margin="8">
+                                                    <TextBlock Text="暂无预览内容" 
+                                                             Foreground="#FFCCCCCC" 
+                                                             FontSize="12"
+                                                             HorizontalAlignment="Center"
+                                                             Margin="0,20"/>
+                                                </StackPanel>
+                                            </ScrollViewer>
+                                        </Border>
+                                        
+                                        <!-- Preview Actions -->
+                                        <Grid Margin="0,10,0,0" x:Name="previewActionsGrid" Visibility="Collapsed">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="8"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            
+                                            <Button Content="➕ 添加这些标记" 
+                                                  Grid.Column="0"
+                                                  Height="36"
+                                                  Background="#FFFF9800"
+                                                  Foreground="White"
+                                                  FontSize="12"
+                                                  BorderThickness="0"
+                                                  Cursor="Hand"
+                                                  Click="BtnPreviewAdd_Click">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Template">
+                                                            <Setter.Value>
+                                                                <ControlTemplate TargetType="Button">
+                                                                    <Border Background="{TemplateBinding Background}" 
+                                                                          CornerRadius="5">
+                                                                        <ContentPresenter HorizontalAlignment="Center" 
+                                                                                        VerticalAlignment="Center"/>
+                                                                    </Border>
+                                                                </ControlTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="Background" Value="#FFFFA726"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                            
+                                            <Button Content="🔄 替换为这些标记" 
+                                                  Grid.Column="2"
+                                                  Height="36"
+                                                  Background="#FF9C27B0"
+                                                  Foreground="White"
+                                                  FontSize="12"
+                                                  BorderThickness="0"
+                                                  Cursor="Hand"
+                                                  Click="BtnPreviewReplace_Click">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Template">
+                                                            <Setter.Value>
+                                                                <ControlTemplate TargetType="Button">
+                                                                    <Border Background="{TemplateBinding Background}" 
+                                                                          CornerRadius="5">
+                                                                        <ContentPresenter HorizontalAlignment="Center" 
+                                                                                        VerticalAlignment="Center"/>
+                                                                    </Border>
+                                                                </ControlTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="Background" Value="#FFAB47BC"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                        </Grid>
+                                    </StackPanel>
+                                </GroupBox>
+
+                                <!-- Status Display -->
+                                <Border Background="#FFF5F5F5" 
+                                      BorderBrush="#FFCCCCCC" 
+                                      BorderThickness="1" 
+                                      CornerRadius="5"
+                                      Padding="10"
+                                      MinHeight="60">
+                                    <TextBlock x:Name="txtMarkerStatus" 
+                                             Text="等待操作..."
+                                             Foreground="#FF666666"
+                                             TextWrapping="Wrap"
+                                             VerticalAlignment="Center"/>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </controls:RoundedTabItem>
+
+                    <!-- Tab 4: Patch Installer -->
+                    <controls:RoundedTabItem Header="汉化补丁" 
+                                         Height="32" 
+                                         Width="108"
+                                         CornerRadius="5,5,0,0" UnselectedBackground="#0C000000">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Width="548">
+                            <StackPanel Margin="15">
+                                <!-- Title -->
+                                <TextBlock Text="ARK汉化补丁安装器" 
+                                   Foreground="Black" 
+                                   FontSize="16" 
+                                   FontWeight="Bold"
+                                   Margin="0,0,0,5"/>
+
+                                <!-- Usage Tip -->
+                                <Border Background="#0C006AFF" 
+                                        BorderBrush="#FF4A9EFF" 
+                                        BorderThickness="1" 
+                                        CornerRadius="3"
+                                        Padding="10,8"
+                                        Margin="0,0,0,10" Height="36">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="💡" 
+                                                 FontSize="14" 
+                                                 Margin="0,0,8,0"
+                                                 VerticalAlignment="Center"/>
+                                        <TextBlock TextWrapping="Wrap" 
+                                                 Foreground="#FF1976D2" 
+                                                 FontSize="12"
+                                                 VerticalAlignment="Center">
+                                            <Run Text="使用提示： 先选中游戏路径之后再拖动补丁文件进行安装"/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Game Path Detection -->
+                                <GroupBox Header="游戏路径" Margin="0,0,0,10" Padding="10">
+                                    <StackPanel>
+                                        <TextBlock Text="游戏安装路径（双击可手动选择）：" Foreground="Black" Margin="0,0,0,5"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- 可双击的路径显示框 -->
+                                            <Border Grid.Column="0"
+                                                  Background="White"
+                                                  BorderBrush="#FFCCCCCC"
+                                                  CornerRadius="3"
+                                                  Height="30"
+                                                  Cursor="Hand"
+                                                  MouseLeftButtonDown="GamePath_DoubleClick" BorderThickness="1,1,1,1">
+                                                <TextBlock x:Name="txtGamePath"
+                                                         Text="未检测到游戏路径，双击选择..."
+                                                         FontSize="12"
+                                                         Foreground="#8C000000"
+                                                         VerticalAlignment="Center"
+                                                         Margin="8,0"
+                                                         TextTrimming="CharacterEllipsis"/>
+                                            </Border>
+
+                                            <Button x:Name="btnDetectPath" Grid.Column="1" 
+                                                  Content="自动检测" Width="80" Height="30"
+                                                  Margin="5,0,0,0" Background="#FF4A9EFF"
+                                                  Foreground="White" FontSize="12"
+                                                  Click="BtnDetectPath_Click" Cursor="Hand">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Template">
+                                                            <Setter.Value>
+                                                                <ControlTemplate TargetType="Button">
+                                                                    <Border Background="{TemplateBinding Background}" 
+                                                                          CornerRadius="3" Padding="8,6">
+                                                                        <ContentPresenter HorizontalAlignment="Center" 
+                                                                                        VerticalAlignment="Center"/>
+                                                                    </Border>
+                                                                </ControlTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter Property="Background" Value="#FF5AAFFF"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                        </Grid>
+                                    </StackPanel>
+                                </GroupBox>
+
+                                <!-- Patch Installation -->
+                                <GroupBox Header="补丁文件" Margin="0,0,0,10" Padding="10">
+                                    <StackPanel>
+                                        <TextBlock Text="汉化补丁压缩包：" Foreground="Black" Margin="0,0,0,5"/>
+                                        <Border x:Name="dropZone" 
+                                              Height="100" 
+                                              BorderBrush="#FFCCCCCC" 
+                                              CornerRadius="5"
+                                              Background="#0C000000"
+                                              AllowDrop="True"
+                                              Cursor="Hand"
+                                              Drop="DropZone_Drop"
+                                              DragEnter="DropZone_DragEnter"
+                                              DragLeave="DropZone_DragLeave"
+                                              MouseLeftButtonDown="DropZone_Click" Width="466" BorderThickness="1,1,1,1">
+                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                <TextBlock Text="📁" 
+                                                         FontSize="24"
+                                                         HorizontalAlignment="Center"
+                                                         Margin="0,0,0,5"/>
+                                                <TextBlock x:Name="txtDropHint" 
+                                                         Text="双击选择文件 或 拖放ZIP到此处" 
+                                                         Foreground="#8C000000" 
+                                                         FontSize="13"
+                                                         FontWeight="Bold"
+                                                         HorizontalAlignment="Center"/>
+                                                <TextBlock Text="支持 .zip 格式的汉化补丁包" 
+                                                         Foreground="#FFAAAAAA" 
+                                                         FontSize="10"
+                                                         Margin="0,3,0,0"
+                                                         HorizontalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- Drop Zone with Double Click -->
+
+                                        <TextBlock x:Name="txtSelectedFile" 
+                                                 Text="未选择文件" 
+                                                 Foreground="#8C000000" 
+                                                 FontSize="11"
+                                                 Margin="0,10,0,0"
+                                                 TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </GroupBox>
+
+                                <!-- Installation Status -->
+                                <GroupBox Header="安装状态" Padding="10">
+                                    <StackPanel>
+                                        <TextBlock x:Name="txtInstallStatus" 
+                                                 Text="等待选择补丁文件..." 
+                                                 Foreground="Black" 
+                                                 FontSize="12"
+                                                 TextWrapping="Wrap"
+                                                 MinHeight="60"/>
+
+                                        <Button x:Name="btnInstall" Content="安装补丁" 
+                                              Height="40" Margin="0,10,0,0"
+                                              Background="#BF000000" Foreground="White"
+                                              FontSize="14" FontWeight="Bold"
+                                              Click="BtnInstall_Click" Cursor="Hand"
+                                              IsEnabled="False">
+                                            <Button.Style>
+                                                <Style TargetType="Button">
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border Background="{TemplateBinding Background}" 
+                                                                      CornerRadius="3" Padding="10,8">
+                                                                    <ContentPresenter HorizontalAlignment="Center" 
+                                                                                    VerticalAlignment="Center"/>
+                                                                </Border>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background" Value="#CF000000"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsEnabled" Value="False">
+                                                            <Setter Property="Background" Value="#FFCCCCCC"/>
+                                                            <Setter Property="Foreground" Value="#FF888888"/>
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                    </StackPanel>
+                                </GroupBox>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </controls:RoundedTabItem>
+                </TabControl>
+            </Grid>
+        </Border>
+    </Border>
+</Window>
