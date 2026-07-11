@@ -18,6 +18,7 @@ namespace GuguToolbox.PatchTests
             Run("incomplete IoStore package", TestIncompleteIoStorePackage);
             Run("install IoStore package", TestInstallIoStorePackage);
             Run("install legacy pak package", TestInstallLegacyPakPackage);
+            Run("restore old patch after write failure", TestRestoreOldPatchAfterWriteFailure);
             Run("reject invalid package before writes", TestRejectInvalidPackageBeforeWrites);
 
             foreach (string zipPath in args)
@@ -161,6 +162,43 @@ namespace GuguToolbox.PatchTests
 
                 AssertEqual(1, result.InstalledCount, "legacy package should install one file");
                 AssertFileContent(installedPath, "legacy-pak");
+            });
+        }
+
+        private static void TestRestoreOldPatchAfterWriteFailure()
+        {
+            WithZip(new Dictionary<string, byte[]>
+            {
+                { "ShooterGame-Windows_P.pak", Bytes("new-pak") },
+                { "ShooterGame-Windows_P.ucas", Bytes("new-ucas") },
+                { "ShooterGame-Windows_P.utoc", Bytes("new-utoc") }
+            }, zipPath =>
+            {
+                string gamePath = Path.Combine(Path.GetDirectoryName(zipPath), "game");
+                string paksPath = Path.Combine(gamePath, "ShooterGame", "Content", "Paks");
+                Directory.CreateDirectory(paksPath);
+                WriteFile(Path.Combine(paksPath, "ShooterGame-Windows-Chinese.pak"), "old-pak");
+                WriteFile(Path.Combine(paksPath, "ShooterGame-Windows-Chinese.ucas"), "old-ucas");
+                WriteFile(Path.Combine(paksPath, "ShooterGame-Windows-Chinese.utoc"), "old-utoc");
+                Directory.CreateDirectory(Path.Combine(paksPath, "ShooterGame-Windows_P.ucas"));
+
+                PatchPackageAnalysis analysis = PatchPackageAnalyzer.Analyze(zipPath);
+                bool failed = false;
+                try
+                {
+                    PatchPackageInstaller.Install(zipPath, gamePath, analysis);
+                }
+                catch (Exception)
+                {
+                    failed = true;
+                }
+
+                AssertTrue(failed, "destination collision should fail installation");
+                AssertFileContent(Path.Combine(paksPath, "ShooterGame-Windows-Chinese.pak"), "old-pak");
+                AssertFileContent(Path.Combine(paksPath, "ShooterGame-Windows-Chinese.ucas"), "old-ucas");
+                AssertFileContent(Path.Combine(paksPath, "ShooterGame-Windows-Chinese.utoc"), "old-utoc");
+                AssertFileDoesNotExist(Path.Combine(paksPath, "ShooterGame-Windows_P.pak"));
+                AssertFileDoesNotExist(Path.Combine(paksPath, "ShooterGame-Windows_P.utoc"));
             });
         }
 

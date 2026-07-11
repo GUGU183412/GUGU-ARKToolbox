@@ -227,6 +227,12 @@ namespace GuguToolbox
 
             Directory.CreateDirectory(temporaryDirectory);
 
+            string fontTargetPath = null;
+            string fontRollbackPath = null;
+            string fontBackupPath = null;
+            bool fontBackupCreated = false;
+            bool fontInstallStarted = false;
+
             try
             {
                 Dictionary<string, string> stagedPatchFiles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -255,6 +261,8 @@ namespace GuguToolbox
                 if (stagedPatchFiles.Count > 0)
                 {
                     Directory.CreateDirectory(paksFolder);
+                    string rollbackPaksDirectory = Path.Combine(temporaryDirectory, "rollback", "Paks");
+                    BackupOldPatches(paksFolder, rollbackPaksDirectory);
                     DeleteOldPatches(paksFolder, result);
 
                     foreach (KeyValuePair<string, string> patchFile in stagedPatchFiles)
@@ -268,19 +276,41 @@ namespace GuguToolbox
                 if (stagedFontDll != null)
                 {
                     Directory.CreateDirectory(binariesFolder);
-                    string targetPath = Path.Combine(binariesFolder, "winhttp.dll");
-                    string backupPath = targetPath + ".backup";
+                    fontTargetPath = Path.Combine(binariesFolder, "winhttp.dll");
+                    fontBackupPath = fontTargetPath + ".backup";
 
-                    if (File.Exists(targetPath) && !File.Exists(backupPath))
+                    if (File.Exists(fontTargetPath))
                     {
-                        File.Copy(targetPath, backupPath, true);
+                        fontRollbackPath = Path.Combine(temporaryDirectory, "rollback", "winhttp.dll");
+                        Directory.CreateDirectory(Path.GetDirectoryName(fontRollbackPath));
+                        File.Copy(fontTargetPath, fontRollbackPath, true);
+
+                        if (!File.Exists(fontBackupPath))
+                        {
+                            File.Copy(fontTargetPath, fontBackupPath, true);
+                            fontBackupCreated = true;
+                        }
                     }
 
-                    File.Copy(stagedFontDll, targetPath, true);
+                    fontInstallStarted = true;
+                    File.Copy(stagedFontDll, fontTargetPath, true);
                     result.InstalledFiles.Add("winhttp.dll");
                 }
 
                 return result;
+            }
+            catch
+            {
+                RestoreOldPatches(
+                    Path.Combine(gamePath, "ShooterGame", "Content", "Paks"),
+                    temporaryDirectory);
+                RestoreFontFile(
+                    fontTargetPath,
+                    fontRollbackPath,
+                    fontInstallStarted,
+                    fontBackupPath,
+                    fontBackupCreated);
+                throw;
             }
             finally
             {
@@ -335,6 +365,80 @@ namespace GuguToolbox
 
                 File.Delete(filePath);
                 result.DeletedFiles.Add(Path.GetFileName(filePath));
+            }
+        }
+
+        private static Dictionary<string, string> BackupOldPatches(string paksFolder, string rollbackDirectory)
+        {
+            Dictionary<string, string> backups = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string filePath in Directory.GetFiles(paksFolder))
+            {
+                string extension = Path.GetExtension(filePath);
+                if (!extension.Equals(".pak", StringComparison.OrdinalIgnoreCase) &&
+                    !extension.Equals(".ucas", StringComparison.OrdinalIgnoreCase) &&
+                    !extension.Equals(".utoc", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (!IsTranslationPatchStem(Path.GetFileNameWithoutExtension(filePath)))
+                {
+                    continue;
+                }
+
+                Directory.CreateDirectory(rollbackDirectory);
+                string rollbackPath = Path.Combine(rollbackDirectory, Path.GetFileName(filePath));
+                File.Copy(filePath, rollbackPath, true);
+                backups.Add(filePath, rollbackPath);
+            }
+            return backups;
+        }
+
+        private static void RestoreOldPatches(string paksFolder, string temporaryDirectory)
+        {
+            string rollbackDirectory = Path.Combine(temporaryDirectory, "rollback", "Paks");
+            if (!Directory.Exists(paksFolder) || !Directory.Exists(rollbackDirectory))
+            {
+                return;
+            }
+
+            foreach (string filePath in Directory.GetFiles(paksFolder))
+            {
+                if (IsTranslationPatchStem(Path.GetFileNameWithoutExtension(filePath)))
+                {
+                    File.Delete(filePath);
+                }
+            }
+
+            foreach (string rollbackPath in Directory.GetFiles(rollbackDirectory))
+            {
+                File.Copy(rollbackPath, Path.Combine(paksFolder, Path.GetFileName(rollbackPath)), true);
+            }
+        }
+
+        private static void RestoreFontFile(
+            string fontTargetPath,
+            string fontRollbackPath,
+            bool fontInstallStarted,
+            string fontBackupPath,
+            bool fontBackupCreated)
+        {
+            if (!string.IsNullOrEmpty(fontRollbackPath) && File.Exists(fontRollbackPath))
+            {
+                if (File.Exists(fontTargetPath))
+                {
+                    File.Delete(fontTargetPath);
+                }
+                File.Copy(fontRollbackPath, fontTargetPath, true);
+            }
+            else if (fontInstallStarted && !string.IsNullOrEmpty(fontTargetPath) && File.Exists(fontTargetPath))
+            {
+                File.Delete(fontTargetPath);
+            }
+
+            if (fontBackupCreated && !string.IsNullOrEmpty(fontBackupPath) && File.Exists(fontBackupPath))
+            {
+                File.Delete(fontBackupPath);
             }
         }
 
