@@ -16,6 +16,8 @@ namespace GuguToolbox.PatchTests
             Run("complete IoStore package", TestCompleteIoStorePackage);
             Run("legacy pak package", TestLegacyPakPackage);
             Run("incomplete IoStore package", TestIncompleteIoStorePackage);
+            Run("install IoStore package", TestInstallIoStorePackage);
+            Run("reject invalid package before writes", TestRejectInvalidPackageBeforeWrites);
 
             Console.WriteLine("RESULT: {0} passed, {1} failed", _passed, _failed);
             return _failed == 0 ? 0 : 1;
@@ -63,6 +65,76 @@ namespace GuguToolbox.PatchTests
                 PatchPackageAnalysis analysis = PatchPackageAnalyzer.Analyze(zipPath);
                 AssertFalse(analysis.IsValid, "incomplete IoStore group should be rejected");
                 AssertContains(analysis.ErrorMessage, ".utoc", "missing component should be named");
+            });
+        }
+
+        private static void TestInstallIoStorePackage()
+        {
+            WithZip(new Dictionary<string, byte[]>
+            {
+                { "ShooterGame-Windows_P.pak", Bytes("new-pak") },
+                { "ShooterGame-Windows_P.ucas", Bytes("new-ucas") },
+                { "ShooterGame-Windows_P.utoc", Bytes("new-utoc") },
+                { "docs/guide.pdf", Bytes("guide") },
+                { "font/v1.8/winhttp.dll", Bytes("new-font") }
+            }, zipPath =>
+            {
+                string gamePath = Path.Combine(Path.GetDirectoryName(zipPath), "game");
+                string paksPath = Path.Combine(gamePath, "ShooterGame", "Content", "Paks");
+                string win64Path = Path.Combine(gamePath, "ShooterGame", "Binaries", "Win64");
+                Directory.CreateDirectory(paksPath);
+                Directory.CreateDirectory(win64Path);
+
+                WriteFile(Path.Combine(paksPath, "ShooterGame-Windows-Chinese.pak"), "old");
+                WriteFile(Path.Combine(paksPath, "ShooterGame-Windows-Chinese.ucas"), "old");
+                WriteFile(Path.Combine(paksPath, "ShooterGame-Windows-Chinese.utoc"), "old");
+                WriteFile(Path.Combine(paksPath, "ShooterGame-Windows_P.pak"), "old");
+                WriteFile(Path.Combine(paksPath, "ShooterGame-Windows_P.ucas"), "old");
+                WriteFile(Path.Combine(paksPath, "ShooterGame-Windows_P.utoc"), "old");
+                WriteFile(Path.Combine(paksPath, "GameOriginal.pak"), "keep");
+                WriteFile(Path.Combine(win64Path, "winhttp.dll"), "original-font");
+
+                PatchPackageAnalysis analysis = PatchPackageAnalyzer.Analyze(zipPath);
+                PatchInstallationResult result = PatchPackageInstaller.Install(zipPath, gamePath, analysis);
+
+                AssertEqual(4, result.InstalledCount, "three IoStore files and font DLL should install");
+                AssertEqual(6, result.DeletedCount, "recognized old translation files should be removed");
+                AssertFileContent(Path.Combine(paksPath, "ShooterGame-Windows_P.pak"), "new-pak");
+                AssertFileContent(Path.Combine(paksPath, "ShooterGame-Windows_P.ucas"), "new-ucas");
+                AssertFileContent(Path.Combine(paksPath, "ShooterGame-Windows_P.utoc"), "new-utoc");
+                AssertFileContent(Path.Combine(win64Path, "winhttp.dll"), "new-font");
+                AssertFileContent(Path.Combine(win64Path, "winhttp.dll.backup"), "original-font");
+                AssertFileContent(Path.Combine(paksPath, "GameOriginal.pak"), "keep");
+                AssertFileDoesNotExist(Path.Combine(gamePath, "guide.pdf"));
+
+                PatchPackageInstaller.Install(zipPath, gamePath, analysis);
+                AssertFileContent(Path.Combine(win64Path, "winhttp.dll.backup"), "original-font");
+            });
+        }
+
+        private static void TestRejectInvalidPackageBeforeWrites()
+        {
+            WithZip(new Dictionary<string, byte[]>
+            {
+                { "ShooterGame-Windows_P.pak", Bytes("pak") },
+                { "ShooterGame-Windows_P.ucas", Bytes("ucas") }
+            }, zipPath =>
+            {
+                string gamePath = Path.Combine(Path.GetDirectoryName(zipPath), "game");
+                PatchPackageAnalysis analysis = PatchPackageAnalyzer.Analyze(zipPath);
+                bool rejected = false;
+
+                try
+                {
+                    PatchPackageInstaller.Install(zipPath, gamePath, analysis);
+                }
+                catch (InvalidDataException)
+                {
+                    rejected = true;
+                }
+
+                AssertTrue(rejected, "invalid package should throw before installation");
+                AssertFalse(Directory.Exists(gamePath), "invalid package should not create the game directory");
             });
         }
 
@@ -115,6 +187,35 @@ namespace GuguToolbox.PatchTests
         private static byte[] Bytes(string value)
         {
             return System.Text.Encoding.UTF8.GetBytes(value);
+        }
+
+        private static void WriteFile(string path, string content)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.WriteAllBytes(path, Bytes(content));
+        }
+
+        private static void AssertFileContent(string path, string expected)
+        {
+            if (!File.Exists(path))
+            {
+                throw new InvalidOperationException("expected file does not exist: " + path);
+            }
+
+            string actual = System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(path));
+            if (!string.Equals(expected, actual, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(string.Format(
+                    "unexpected content for {0}: expected '{1}', actual '{2}'", path, expected, actual));
+            }
+        }
+
+        private static void AssertFileDoesNotExist(string path)
+        {
+            if (File.Exists(path))
+            {
+                throw new InvalidOperationException("unexpected file exists: " + path);
+            }
         }
 
         private static void AssertTrue(bool condition, string message)

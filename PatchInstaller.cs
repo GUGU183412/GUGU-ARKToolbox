@@ -165,4 +165,200 @@ namespace GuguToolbox
             }
         }
     }
+
+    public sealed class PatchInstallationResult
+    {
+        public PatchInstallationResult()
+        {
+            InstalledFiles = new List<string>();
+            DeletedFiles = new List<string>();
+        }
+
+        public int InstalledCount
+        {
+            get { return InstalledFiles.Count; }
+        }
+
+        public int DeletedCount
+        {
+            get { return DeletedFiles.Count; }
+        }
+
+        public List<string> InstalledFiles { get; private set; }
+        public List<string> DeletedFiles { get; private set; }
+    }
+
+    public static class PatchPackageInstaller
+    {
+        private static readonly string[] TranslationMarkers =
+        {
+            "chinese", "chs", "cht", "cn", "汉化", "中文", "zhcn", "zh-cn", "zh_cn"
+        };
+
+        public static PatchInstallationResult Install(
+            string zipPath,
+            string gamePath,
+            PatchPackageAnalysis analysis)
+        {
+            if (analysis == null)
+            {
+                throw new ArgumentNullException("analysis");
+            }
+
+            if (!analysis.IsValid)
+            {
+                throw new InvalidDataException(analysis.ErrorMessage ?? "补丁包无效。待安装文件未写入游戏目录。");
+            }
+
+            if (!File.Exists(zipPath))
+            {
+                throw new FileNotFoundException("补丁文件不存在。", zipPath);
+            }
+
+            if (string.IsNullOrWhiteSpace(gamePath) || !Directory.Exists(gamePath))
+            {
+                throw new DirectoryNotFoundException("ARK 游戏目录不存在。" + Environment.NewLine + gamePath);
+            }
+
+            string temporaryDirectory = Path.Combine(
+                Path.GetTempPath(),
+                "GuguToolboxPatch",
+                Guid.NewGuid().ToString("N"));
+
+            Directory.CreateDirectory(temporaryDirectory);
+
+            try
+            {
+                Dictionary<string, string> stagedPatchFiles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                string stagedFontDll = null;
+
+                using (ZipArchive archive = ZipFile.OpenRead(zipPath))
+                {
+                    foreach (PatchPackageEntry patchFile in analysis.PatchFiles)
+                    {
+                        string stagedPath = Path.Combine(temporaryDirectory, patchFile.FileName);
+                        ExtractEntry(archive, patchFile, stagedPath);
+                        stagedPatchFiles.Add(patchFile.FileName, stagedPath);
+                    }
+
+                    if (analysis.FontDll != null)
+                    {
+                        stagedFontDll = Path.Combine(temporaryDirectory, "winhttp.dll");
+                        ExtractEntry(archive, analysis.FontDll, stagedFontDll);
+                    }
+                }
+
+                PatchInstallationResult result = new PatchInstallationResult();
+                string paksFolder = Path.Combine(gamePath, "ShooterGame", "Content", "Paks");
+                string binariesFolder = Path.Combine(gamePath, "ShooterGame", "Binaries", "Win64");
+
+                if (stagedPatchFiles.Count > 0)
+                {
+                    Directory.CreateDirectory(paksFolder);
+                    DeleteOldPatches(paksFolder, result);
+
+                    foreach (KeyValuePair<string, string> patchFile in stagedPatchFiles)
+                    {
+                        string targetPath = Path.Combine(paksFolder, patchFile.Key);
+                        File.Copy(patchFile.Value, targetPath, true);
+                        result.InstalledFiles.Add(patchFile.Key);
+                    }
+                }
+
+                if (stagedFontDll != null)
+                {
+                    Directory.CreateDirectory(binariesFolder);
+                    string targetPath = Path.Combine(binariesFolder, "winhttp.dll");
+                    string backupPath = targetPath + ".backup";
+
+                    if (File.Exists(targetPath) && !File.Exists(backupPath))
+                    {
+                        File.Copy(targetPath, backupPath, true);
+                    }
+
+                    File.Copy(stagedFontDll, targetPath, true);
+                    result.InstalledFiles.Add("winhttp.dll");
+                }
+
+                return result;
+            }
+            finally
+            {
+                if (Directory.Exists(temporaryDirectory))
+                {
+                    Directory.Delete(temporaryDirectory, true);
+                }
+            }
+        }
+
+        private static void ExtractEntry(ZipArchive archive, PatchPackageEntry selectedEntry, string targetPath)
+        {
+            ZipArchiveEntry archiveEntry = null;
+            foreach (ZipArchiveEntry candidate in archive.Entries)
+            {
+                if (candidate.FullName.Equals(selectedEntry.ArchivePath, StringComparison.Ordinal))
+                {
+                    archiveEntry = candidate;
+                    break;
+                }
+            }
+
+            if (archiveEntry == null)
+            {
+                throw new InvalidDataException("压缩包内容已变化，找不到文件：" + selectedEntry.ArchivePath);
+            }
+
+            using (Stream input = archiveEntry.Open())
+            using (FileStream output = new FileStream(targetPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                input.CopyTo(output);
+            }
+        }
+
+        private static void DeleteOldPatches(string paksFolder, PatchInstallationResult result)
+        {
+            foreach (string filePath in Directory.GetFiles(paksFolder))
+            {
+                string extension = Path.GetExtension(filePath);
+                if (!extension.Equals(".pak", StringComparison.OrdinalIgnoreCase) &&
+                    !extension.Equals(".ucas", StringComparison.OrdinalIgnoreCase) &&
+                    !extension.Equals(".utoc", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                string stem = Path.GetFileNameWithoutExtension(filePath);
+                if (!IsTranslationPatchStem(stem))
+                {
+                    continue;
+                }
+
+                File.Delete(filePath);
+                result.DeletedFiles.Add(Path.GetFileName(filePath));
+            }
+        }
+
+        private static bool IsTranslationPatchStem(string stem)
+        {
+            if (stem.Equals("ShooterGame-Windows_P", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            if (!stem.StartsWith("ShooterGame-Windows", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            foreach (string marker in TranslationMarkers)
+            {
+                if (stem.IndexOf(marker, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
 }
