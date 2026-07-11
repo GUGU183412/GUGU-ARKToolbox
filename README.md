@@ -1,10 +1,10 @@
-# GUGU 工具箱
+# GUGU方舟工具箱
 
 <div align="center">
 
 **《方舟:生存飞升》 多功能游戏辅助工具**
 
-![Version](https://img.shields.io/badge/version-1.1.0-blue)
+![Version](https://img.shields.io/badge/version-0.1.5-blue)
 ![Framework](https://img.shields.io/badge/.NET-4.8-purple)
 
 [功能介绍](#功能特性) • [下载安装](#下载安装) • [使用教程](#使用教程)
@@ -15,7 +15,7 @@
 
 ## 📖 简介
 
-GUGU 工具箱是一款专为《方舟:生存飞升》(ARK: Survival Ascended) 开发的多功能辅助工具,提供画质优化、连点器、汉化补丁安装、地图标记管理等实用功能。
+GUGU方舟工具箱是一款专为《方舟:生存飞升》(ARK: Survival Ascended) 开发的多功能辅助工具,提供画质优化、连点器、汉化补丁安装、地图标记管理等实用功能。
 
 ## ✨ 功能特性
 
@@ -77,7 +77,7 @@ GUGU 工具箱是一款专为《方舟:生存飞升》(ARK: Survival Ascended) �
 
 ### 方式一: 直接下载
 1. 前往 [Releases](../../releases) 页面
-2. 下载最新版本的 `GUGU-Toolbox.zip`
+2. 下载最新版本的 `GUGU方舟工具箱V0.1.5.zip`
 3. 解压到任意目录即可使用
 
 ### 方式二: 源码编译
@@ -88,7 +88,7 @@ GUGU 工具箱是一款专为《方舟:生存飞升》(ARK: Survival Ascended) �
 3. 按 `Ctrl+Shift+B` 编译
 
 ### 打包程序
-双击运行：`快速打包.bat`
+双击运行：`打包.bat`
 
 ### 设置图标（可选）
 1. 准备 `icon.png` 和 `icon.ico` 文件
@@ -101,7 +101,7 @@ GUGU 工具箱是一款专为《方舟:生存飞升》(ARK: Survival Ascended) �
 
 ### 基本使用
 1. 启动《方舟：生存飞升》游戏
-2. 运行 `ArkEffectsToggle.exe`
+2. 运行 `GUGU方舟工具箱V0.1.5.exe`
 3. 勾选需要关闭的特效（或点击"全选"/"清空"）
 4. 点击"使用"按钮
 5. 工具会自动将命令发送到游戏控制台
@@ -151,12 +151,12 @@ r.Lumen.DiffuseIndirect.Allow 0|r.Water.SingleLayer.Reflection 0|r.VolumetricFog
 ## 📁 项目文件说明
 
 ### 核心文件
-- `ArkEffectsToggle.exe` - 主程序
+- `GUGU方舟工具箱V0.1.5.exe` - 正式发布主程序
 - `icon.png` / `icon.ico` - 程序图标
 
 ### 脚本文件
-- `快速打包.bat` - 打包脚本（推荐）
-- `打包单文件.ps1` - PowerShell 打包脚本
+- `打包.bat` - 正式发布打包入口
+- `release.ps1` - PowerShell 构建及打包脚本
 
 ### 说明文档
 - `README.md` - 项目说明（本文件）
@@ -167,7 +167,14 @@ r.Lumen.DiffuseIndirect.Allow 0|r.Water.SingleLayer.Reflection 0|r.VolumetricFog
 
 ## 📝 版本历史
 
-### v1.1 (2025-10-22) - 当前版本
+### v0.1.5 (2026-07-11) - 当前版本
+- ✅ 支持 V9.7 `.pak + .ucas + .utoc` 汉化补丁
+- ✅ 校验补丁三件套完整性，阻止残缺安装
+- ✅ 支持 ZIP 子目录中的字体补丁
+- ✅ 保留旧版单 `.pak` 补丁兼容
+- ✅ 正式发布命名统一为 `GUGU方舟工具箱V0.1.5`
+
+### v0.1.4 (2025-10-22)
 - ✅ 添加全选/清空按钮
 - ✅ 添加 F10 全局热键
 - ✅ 支持自定义图标
@@ -175,7 +182,7 @@ r.Lumen.DiffuseIndirect.Allow 0|r.Water.SingleLayer.Reflection 0|r.VolumetricFog
 - ✅ 优化 UI 布局
 - ✅ 修正控制台快捷键（~ 键）
 
-### v1.0 (2025-01-19) - 初始版本
+### v0.1.0 (2025-01-19) - 初始版本
 - ✅ 实现基本的特效开关功能
 - ✅ 支持7种常用特效设置
 - ✅ 自动发送命令到游戏控制台

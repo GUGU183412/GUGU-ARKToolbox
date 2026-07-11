@@ -4,12 +4,12 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Windows;
 
-[assembly: AssemblyTitle("GUGU的工具箱")]
+[assembly: AssemblyTitle("GUGU方舟工具箱")]
 [assembly: AssemblyDescription("ARK Ascended多功能工具箱 - 特效设置、连点器、汉化补丁安装")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("GUGU")]
-[assembly: AssemblyProduct("GUGU的工具箱")]
-[assembly: AssemblyCopyright("Copyright © 2025")]
+[assembly: AssemblyProduct("GUGU方舟工具箱")]
+[assembly: AssemblyCopyright("Copyright © 2025-2026")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
@@ -20,5 +20,5 @@ using System.Windows;
     ResourceDictionaryLocation.SourceAssembly
 )]
 
-[assembly: AssemblyVersion("0.1.4.0")]
-[assembly: AssemblyFileVersion("0.1.4.0")]
+[assembly: AssemblyVersion("0.1.5.0")]
+[assembly: AssemblyFileVersion("0.1.5.0")]

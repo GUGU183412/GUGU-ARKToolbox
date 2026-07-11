@@ -20,6 +20,7 @@ bld/
 [Bb]in/
 [Oo]bj/
 [Ll]og/
+/发布版本/
 
 # Visual Studio cache/options
 .vs/

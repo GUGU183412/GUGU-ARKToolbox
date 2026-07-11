@@ -1,8 +1,8 @@
-# ARK Effects Toggle - 编译脚本
+# GUGU方舟工具箱 - 编译脚本
 # PowerShell 版本
 
 Write-Host "========================================" -ForegroundColor Cyan
-Write-Host "ARK 特效工具 - 编译脚本" -ForegroundColor Cyan
+Write-Host "GUGU方舟工具箱 - 编译脚本" -ForegroundColor Cyan
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 
@@ -27,6 +27,14 @@ Write-Host ""
 Write-Host "正在查找编译工具..." -ForegroundColor Yellow
 $msbuildPath = $null
 
+$vswherePath = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+if (Test-Path $vswherePath) {
+    $detectedMsBuild = & $vswherePath -latest -products * -requires Microsoft.Component.MSBuild -find "MSBuild\**\Bin\MSBuild.exe" | Select-Object -First 1
+    if ($detectedMsBuild) {
+        $msbuildPath = $detectedMsBuild
+    }
+}
+
 $possiblePaths = @(
     "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe",
     "C:\Program Files\Microsoft Visual Studio\2022\Professional\MSBuild\Current\Bin\MSBuild.exe",
@@ -40,10 +48,12 @@ $possiblePaths = @(
     "C:\Windows\Microsoft.NET\Framework\v4.0.30319\MSBuild.exe"
 )
 
-foreach ($path in $possiblePaths) {
-    if (Test-Path $path) {
-        $msbuildPath = $path
-        break
+if (-not $msbuildPath) {
+    foreach ($path in $possiblePaths) {
+        if (Test-Path $path) {
+            $msbuildPath = $path
+            break
+        }
     }
 }
 
@@ -71,7 +81,7 @@ Write-Host ""
 Write-Host "开始编译..." -ForegroundColor Yellow
 Write-Host ""
 
-$projectFile = "ArkEffectsToggle.csproj"
+$projectFile = "GUGUToolbox.csproj"
 if (-not (Test-Path $projectFile)) {
     Write-Host "[错误] 找不到项目文件: $projectFile" -ForegroundColor Red
     Read-Host "按 Enter 键退出"
@@ -86,7 +96,7 @@ if ($LASTEXITCODE -eq 0) {
     Write-Host "[成功] 编译完成！" -ForegroundColor Green
     Write-Host "========================================" -ForegroundColor Green
     Write-Host ""
-    Write-Host "程序位置: bin\Release\ArkEffectsToggle.exe" -ForegroundColor Cyan
+    Write-Host "程序位置: bin\Release\GuguToolbox.exe" -ForegroundColor Cyan
     Write-Host ""
     
     $openFolder = Read-Host "是否打开输出目录？(Y/N)"
