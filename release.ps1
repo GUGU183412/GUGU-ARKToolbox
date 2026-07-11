@@ -12,6 +12,8 @@ $outputFolderName = [string][char]0x53D1 + [char]0x5E03 + [char]0x7248 + [char]0
 $projectFile = Join-Path $PSScriptRoot "GUGUToolbox.sln"
 $sourceExe = Join-Path $PSScriptRoot "bin\Release\GuguToolbox.exe"
 $sourceConfig = "$sourceExe.config"
+$testProject = Join-Path $PSScriptRoot "Tests\GUGUToolbox.PatchTests.csproj"
+$testExe = Join-Path $PSScriptRoot "Tests\bin\Debug\GUGUToolbox.PatchTests.exe"
 $outputRoot = Join-Path $PSScriptRoot $outputFolderName
 $outputDirectory = Join-Path $outputRoot $releaseName
 $releaseExe = Join-Path $outputDirectory "$releaseName.exe"
@@ -42,6 +44,20 @@ Write-Host "Building $releaseName..." -ForegroundColor Cyan
 & $msbuildPath $projectFile /t:Rebuild /p:Configuration=Release /p:Platform="Any CPU" /v:minimal
 if ($LASTEXITCODE -ne 0) {
     throw "Release build failed with exit code $LASTEXITCODE."
+}
+
+if (-not (Test-Path $testProject)) {
+    throw "Patch test project was not found: $testProject"
+}
+
+if (-not (Test-Path $testExe)) {
+    throw "Patch test executable was not found: $testExe"
+}
+
+Write-Host "Running patch tests..." -ForegroundColor Cyan
+& $testExe
+if ($LASTEXITCODE -ne 0) {
+    throw "Patch tests failed with exit code $LASTEXITCODE. Release package was not created."
 }
 
 if (-not (Test-Path $sourceExe)) {
