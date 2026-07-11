@@ -1,6 +1,7 @@
 # Visual Studio / VSCode
 .vs/
 .vscode/
+.worktrees/
 *.user
 *.suo
 *.userosscache
