@@ -104,7 +104,7 @@
                         <TextBlock FontSize="18" Foreground="#E5000000" VerticalAlignment="Center">
                             <Run Text="GUGU方舟工具箱" FontWeight="Bold"/>
                             <Run Text=" (F10)" FontSize="18" Foreground="#FF4A9EFF" FontWeight="Bold"/>
-                            <Run Text=" V0.1.5" FontSize="11" Foreground="#8C000000" FontWeight="Normal"/>
+                            <Run Text=" V0.1.6" FontSize="11" Foreground="#8C000000" FontWeight="Normal"/>
                         </TextBlock>
                         <!-- Title Text -->
                     </StackPanel>
