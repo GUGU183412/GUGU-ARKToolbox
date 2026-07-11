@@ -17,7 +17,14 @@ namespace GuguToolbox.PatchTests
             Run("legacy pak package", TestLegacyPakPackage);
             Run("incomplete IoStore package", TestIncompleteIoStorePackage);
             Run("install IoStore package", TestInstallIoStorePackage);
+            Run("install legacy pak package", TestInstallLegacyPakPackage);
             Run("reject invalid package before writes", TestRejectInvalidPackageBeforeWrites);
+
+            foreach (string zipPath in args)
+            {
+                string capturedPath = zipPath;
+                Run("real archive " + Path.GetFileName(capturedPath), () => TestRealArchive(capturedPath));
+            }
 
             Console.WriteLine("RESULT: {0} passed, {1} failed", _passed, _failed);
             return _failed == 0 ? 0 : 1;
@@ -138,6 +145,64 @@ namespace GuguToolbox.PatchTests
             });
         }
 
+        private static void TestInstallLegacyPakPackage()
+        {
+            WithZip(new Dictionary<string, byte[]>
+            {
+                { "legacy/ShooterGame-Windows-Chinese.pak", Bytes("legacy-pak") }
+            }, zipPath =>
+            {
+                string gamePath = Path.Combine(Path.GetDirectoryName(zipPath), "game");
+                Directory.CreateDirectory(gamePath);
+                PatchPackageAnalysis analysis = PatchPackageAnalyzer.Analyze(zipPath);
+                PatchInstallationResult result = PatchPackageInstaller.Install(zipPath, gamePath, analysis);
+                string installedPath = Path.Combine(
+                    gamePath, "ShooterGame", "Content", "Paks", "ShooterGame-Windows-Chinese.pak");
+
+                AssertEqual(1, result.InstalledCount, "legacy package should install one file");
+                AssertFileContent(installedPath, "legacy-pak");
+            });
+        }
+
+        private static void TestRealArchive(string zipPath)
+        {
+            if (!File.Exists(zipPath))
+            {
+                throw new FileNotFoundException("real archive not found", zipPath);
+            }
+
+            string root = Path.Combine(Path.GetTempPath(), "GuguToolboxRealZipTests", Guid.NewGuid().ToString("N"));
+            string gamePath = Path.Combine(root, "game");
+            Directory.CreateDirectory(gamePath);
+
+            try
+            {
+                PatchPackageAnalysis analysis = PatchPackageAnalyzer.Analyze(zipPath);
+                AssertTrue(analysis.IsValid, "real archive should be valid: " + analysis.ErrorMessage);
+                AssertEqual(3, analysis.PatchFiles.Count, "real archive should contain one complete IoStore group");
+                AssertTrue(analysis.FontDll != null, "real archive should contain winhttp.dll");
+
+                PatchInstallationResult result = PatchPackageInstaller.Install(zipPath, gamePath, analysis);
+                AssertEqual(4, result.InstalledCount, "real archive should install four files");
+
+                string paksPath = Path.Combine(gamePath, "ShooterGame", "Content", "Paks");
+                foreach (PatchPackageEntry entry in analysis.PatchFiles)
+                {
+                    AssertNonEmptyFile(Path.Combine(paksPath, entry.FileName));
+                }
+
+                AssertNonEmptyFile(Path.Combine(gamePath, "ShooterGame", "Binaries", "Win64", "winhttp.dll"));
+                AssertFileDoesNotExist(Path.Combine(gamePath, "教程详细使用说明文档.pdf"));
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
         private static void Run(string name, Action test)
         {
             try
@@ -215,6 +280,14 @@ namespace GuguToolbox.PatchTests
             if (File.Exists(path))
             {
                 throw new InvalidOperationException("unexpected file exists: " + path);
+            }
+        }
+
+        private static void AssertNonEmptyFile(string path)
+        {
+            if (!File.Exists(path) || new FileInfo(path).Length == 0)
+            {
+                throw new InvalidOperationException("expected non-empty file: " + path);
             }
         }
 

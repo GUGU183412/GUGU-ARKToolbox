@@ -12,7 +12,6 @@ using System.Windows.Threading;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.IO;
-using System.IO.Compression;
 using Microsoft.Win32;
 
 namespace GuguToolbox
@@ -76,6 +75,7 @@ namespace GuguToolbox
         // 汉化补丁相关变量
         private string _gamePath = "";
         private string _selectedPatchFile = "";
+        private PatchPackageAnalysis _selectedPatchAnalysis;
         
         // 地图标记相关变量
         private string _configFilePath = "";
@@ -859,6 +859,10 @@ namespace GuguToolbox
 
         private void ProcessPatchFile(string filePath)
         {
+            _selectedPatchFile = "";
+            _selectedPatchAnalysis = null;
+            btnInstall.IsEnabled = false;
+
             // 首先检查是否已选择游戏路径
             if (string.IsNullOrEmpty(_gamePath))
             {
@@ -873,48 +877,45 @@ namespace GuguToolbox
                 return;
             }
 
-            if (!filePath.ToLower().EndsWith(".zip"))
+            if (!Path.GetExtension(filePath).Equals(".zip", StringComparison.OrdinalIgnoreCase))
             {
                 MessageBox.Show("请选择ZIP格式的压缩包！", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
-            _selectedPatchFile = filePath;
             txtSelectedFile.Text = $"已选择：{Path.GetFileName(filePath)}";
-            
+
             // 分析压缩包内容
             try
             {
-                using (ZipArchive archive = ZipFile.OpenRead(filePath))
-                {
-                    bool hasPakFile = false;
-                    bool hasDllFile = false;
-                    
-                    foreach (ZipArchiveEntry entry in archive.Entries)
-                    {
-                        if (entry.Name.ToLower().EndsWith(".pak"))
-                            hasPakFile = true;
-                        if (entry.Name.ToLower() == "winhttp.dll")
-                            hasDllFile = true;
-                    }
+                PatchPackageAnalysis analysis = PatchPackageAnalyzer.Analyze(filePath);
+                int pakCount = analysis.PatchFiles.Count(file => file.Extension == ".pak");
+                int ucasCount = analysis.PatchFiles.Count(file => file.Extension == ".ucas");
+                int utocCount = analysis.PatchFiles.Count(file => file.Extension == ".utoc");
 
-                    string info = "压缩包内容：\n";
-                    if (hasPakFile) info += "✓ 汉化补丁文件 (.pak)\n";
-                    if (hasDllFile) info += "✓ 字体补丁文件 (winhttp.dll)\n";
-                    
-                    if (!hasPakFile && !hasDllFile)
-                    {
-                        info += "⚠ 未检测到有效的补丁文件";
-                        btnInstall.IsEnabled = false;
-                    }
-                    else
-                    {
-                        info += "\n准备就绪，可以安装！";
-                        btnInstall.IsEnabled = !string.IsNullOrEmpty(_gamePath);
-                    }
-                    
-                    txtInstallStatus.Text = info;
+                StringBuilder info = new StringBuilder("压缩包内容：\n");
+                if (pakCount > 0)
+                    info.AppendLine($"✓ 汉化补丁文件 (.pak)：{pakCount}");
+                if (ucasCount > 0)
+                    info.AppendLine($"✓ IoStore 数据文件 (.ucas)：{ucasCount}");
+                if (utocCount > 0)
+                    info.AppendLine($"✓ IoStore 索引文件 (.utoc)：{utocCount}");
+                if (analysis.FontDll != null)
+                    info.AppendLine("✓ 字体补丁文件 (winhttp.dll)：1");
+
+                if (!analysis.IsValid)
+                {
+                    info.AppendLine("⚠ 补丁包校验失败：");
+                    info.Append(analysis.ErrorMessage);
+                    txtInstallStatus.Text = info.ToString();
+                    return;
                 }
+
+                _selectedPatchFile = filePath;
+                _selectedPatchAnalysis = analysis;
+                info.Append("\n准备就绪，可以安装！");
+                txtInstallStatus.Text = info.ToString();
+                btnInstall.IsEnabled = !string.IsNullOrEmpty(_gamePath);
             }
             catch (Exception ex)
             {
@@ -926,124 +927,36 @@ namespace GuguToolbox
         private void InstallPatch()
         {
             txtInstallStatus.Text = "正在安装补丁...\n";
-            int installedCount = 0;
-            int deletedCount = 0;
+            PatchPackageAnalysis analysis = _selectedPatchAnalysis ??
+                PatchPackageAnalyzer.Analyze(_selectedPatchFile);
+            PatchInstallationResult result = PatchPackageInstaller.Install(
+                _selectedPatchFile,
+                _gamePath,
+                analysis);
 
-            using (ZipArchive archive = ZipFile.OpenRead(_selectedPatchFile))
+            foreach (string fileName in result.DeletedFiles)
             {
-                foreach (ZipArchiveEntry entry in archive.Entries)
-                {
-                    if (string.IsNullOrEmpty(entry.Name))
-                        continue;
-
-                    string fileName = entry.Name.ToLower();
-                    string targetPath = "";
-
-                    // 处理.pak文件（汉化补丁）
-                    if (fileName.EndsWith(".pak"))
-                    {
-                        string paksFolder = Path.Combine(_gamePath, "ShooterGame\\Content\\Paks");
-                        Directory.CreateDirectory(paksFolder);
-                        
-                        // 删除旧版本补丁
-                        deletedCount = DeleteOldPatches(paksFolder, ".pak");
-                        
-                        targetPath = Path.Combine(paksFolder, entry.Name);
-                        txtInstallStatus.Text += $"安装汉化补丁：{entry.Name}\n";
-                    }
-                    // 处理winhttp.dll（字体补丁）
-                    else if (fileName == "winhttp.dll")
-                    {
-                        string binariesFolder = Path.Combine(_gamePath, "ShooterGame\\Binaries\\Win64");
-                        Directory.CreateDirectory(binariesFolder);
-                        
-                        targetPath = Path.Combine(binariesFolder, entry.Name);
-                        
-                        // 备份原文件
-                        if (File.Exists(targetPath))
-                        {
-                            string backupPath = targetPath + ".backup";
-                            if (!File.Exists(backupPath))
-                            {
-                                File.Copy(targetPath, backupPath, true);
-                            }
-                        }
-                        
-                        txtInstallStatus.Text += $"安装字体补丁：{entry.Name}\n";
-                    }
-
-                    if (!string.IsNullOrEmpty(targetPath))
-                    {
-                        entry.ExtractToFile(targetPath, true);
-                        installedCount++;
-                    }
-                }
+                txtInstallStatus.Text += $"删除旧补丁：{fileName}\n";
             }
 
-            if (installedCount > 0)
+            foreach (string fileName in result.InstalledFiles)
             {
-                txtInstallStatus.Text += $"\n✓ 安装完成！共安装 {installedCount} 个文件。";
-                
-                // 构建提示信息
-                string message = $"汉化补丁安装成功！\n\n共安装 {installedCount} 个文件。";
-                if (deletedCount > 0)
-                {
-                    message += $"\n已清理旧补丁 {deletedCount} 个。";
-                }
-                message += "\n请重启游戏以应用补丁。";
-                
-                MessageBox.Show(message, "安装成功", MessageBoxButton.OK, MessageBoxImage.Information);
+                string description = fileName.Equals("winhttp.dll", StringComparison.OrdinalIgnoreCase)
+                    ? "安装字体补丁"
+                    : "安装汉化补丁";
+                txtInstallStatus.Text += $"{description}：{fileName}\n";
             }
-            else
-            {
-                txtInstallStatus.Text += "\n⚠ 未找到可安装的补丁文件。";
-            }
-        }
 
-        private int DeleteOldPatches(string folder, string extension)
-        {
-            int deletedCount = 0;
-            try
+            txtInstallStatus.Text += $"\n✓ 安装完成！共安装 {result.InstalledCount} 个文件。";
+
+            string message = $"汉化补丁安装成功！\n\n共安装 {result.InstalledCount} 个文件。";
+            if (result.DeletedCount > 0)
             {
-                string[] files = Directory.GetFiles(folder, "*" + extension);
-                foreach (string file in files)
-                {
-                    string fileName = Path.GetFileName(file).ToLower();
-                    
-                    // 识别ShooterGame-Windows前缀的汉化补丁文件
-                    // 文件名格式：ShooterGame-Windows-xxx.pak（xxx为汉化标识）
-                    bool isChinesePatch = fileName.StartsWith("shootergame-windows") && 
-                                         (fileName.Contains("chinese") || 
-                                          fileName.Contains("chs") || 
-                                          fileName.Contains("cht") ||
-                                          fileName.Contains("cn") ||
-                                          fileName.Contains("汉化") || 
-                                          fileName.Contains("中文") ||
-                                          fileName.Contains("zhcn") ||
-                                          fileName.Contains("zh-cn") ||
-                                          fileName.Contains("zh_cn"));
-                    
-                    // 只删除符合条件的汉化补丁文件
-                    if (isChinesePatch)
-                    {
-                        try
-                        {
-                            File.Delete(file);
-                            txtInstallStatus.Text += $"删除旧补丁：{Path.GetFileName(file)}\n";
-                            deletedCount++;
-                        }
-                        catch
-                        {
-                            txtInstallStatus.Text += $"无法删除：{Path.GetFileName(file)}（文件可能被占用）\n";
-                        }
-                    }
-                }
+                message += $"\n已清理旧补丁 {result.DeletedCount} 个。";
             }
-            catch (Exception ex)
-            {
-                txtInstallStatus.Text += $"清理旧补丁时出错：{ex.Message}\n";
-            }
-            return deletedCount;
+            message += "\n请重启游戏以应用补丁。";
+
+            MessageBox.Show(message, "安装成功", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         // ==================== 地图标记功能 ====================
