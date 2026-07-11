@@ -188,6 +188,13 @@ namespace GuguToolbox
         public List<string> DeletedFiles { get; private set; }
     }
 
+    public sealed class PatchInstallProgress
+    {
+        public int CompletedFiles { get; set; }
+        public int TotalFiles { get; set; }
+        public string FileName { get; set; }
+    }
+
     public static class PatchPackageInstaller
     {
         private static readonly string[] TranslationMarkers =
@@ -198,7 +205,8 @@ namespace GuguToolbox
         public static PatchInstallationResult Install(
             string zipPath,
             string gamePath,
-            PatchPackageAnalysis analysis)
+            PatchPackageAnalysis analysis,
+            Action<PatchInstallProgress> reportProgress = null)
         {
             if (analysis == null)
             {
@@ -232,6 +240,8 @@ namespace GuguToolbox
             string fontBackupPath = null;
             bool fontBackupCreated = false;
             bool fontInstallStarted = false;
+            int completedFiles = 0;
+            int totalFiles = analysis.PatchFiles.Count + (analysis.FontDll == null ? 0 : 1);
 
             try
             {
@@ -270,6 +280,8 @@ namespace GuguToolbox
                         string targetPath = Path.Combine(paksFolder, patchFile.Key);
                         File.Copy(patchFile.Value, targetPath, true);
                         result.InstalledFiles.Add(patchFile.Key);
+                        completedFiles++;
+                        ReportProgress(reportProgress, completedFiles, totalFiles, patchFile.Key);
                     }
                 }
 
@@ -295,6 +307,8 @@ namespace GuguToolbox
                     fontInstallStarted = true;
                     File.Copy(stagedFontDll, fontTargetPath, true);
                     result.InstalledFiles.Add("winhttp.dll");
+                    completedFiles++;
+                    ReportProgress(reportProgress, completedFiles, totalFiles, "winhttp.dll");
                 }
 
                 return result;
@@ -366,6 +380,25 @@ namespace GuguToolbox
                 File.Delete(filePath);
                 result.DeletedFiles.Add(Path.GetFileName(filePath));
             }
+        }
+
+        private static void ReportProgress(
+            Action<PatchInstallProgress> reportProgress,
+            int completedFiles,
+            int totalFiles,
+            string fileName)
+        {
+            if (reportProgress == null)
+            {
+                return;
+            }
+
+            reportProgress(new PatchInstallProgress
+            {
+                CompletedFiles = completedFiles,
+                TotalFiles = totalFiles,
+                FileName = fileName
+            });
         }
 
         private static Dictionary<string, string> BackupOldPatches(string paksFolder, string rollbackDirectory)

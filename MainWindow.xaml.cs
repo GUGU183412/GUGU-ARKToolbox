@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Input;
@@ -728,7 +729,7 @@ namespace GuguToolbox
                 (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#FFF5F5F5"));
         }
 
-        private void BtnInstall_Click(object sender, RoutedEventArgs e)
+        private async void BtnInstall_Click(object sender, RoutedEventArgs e)
         {
             if (string.IsNullOrEmpty(_gamePath))
             {
@@ -744,12 +745,19 @@ namespace GuguToolbox
 
             try
             {
-                InstallPatch();
+                btnInstall.IsEnabled = false;
+                await InstallPatchAsync();
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"安装失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                 txtInstallStatus.Text = $"安装失败：{ex.Message}";
+            }
+            finally
+            {
+                btnInstall.IsEnabled = _selectedPatchAnalysis != null &&
+                    _selectedPatchAnalysis.IsValid &&
+                    !string.IsNullOrEmpty(_gamePath);
             }
         }
 
@@ -924,15 +932,23 @@ namespace GuguToolbox
             }
         }
 
-        private void InstallPatch()
+        private async Task InstallPatchAsync()
         {
             txtInstallStatus.Text = "正在安装补丁...\n";
             PatchPackageAnalysis analysis = _selectedPatchAnalysis ??
                 PatchPackageAnalyzer.Analyze(_selectedPatchFile);
-            PatchInstallationResult result = PatchPackageInstaller.Install(
-                _selectedPatchFile,
-                _gamePath,
-                analysis);
+            string patchFile = _selectedPatchFile;
+            string gamePath = _gamePath;
+            IProgress<PatchInstallProgress> progress = new Progress<PatchInstallProgress>(update =>
+            {
+                txtInstallStatus.Text = $"正在安装补丁：{update.CompletedFiles}/{update.TotalFiles}\n{update.FileName}";
+            });
+
+            PatchInstallationResult result = await Task.Run(() => PatchPackageInstaller.Install(
+                patchFile,
+                gamePath,
+                analysis,
+                update => progress.Report(update)));
 
             foreach (string fileName in result.DeletedFiles)
             {

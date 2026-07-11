@@ -19,6 +19,7 @@ namespace GuguToolbox.PatchTests
             Run("install IoStore package", TestInstallIoStorePackage);
             Run("install legacy pak package", TestInstallLegacyPakPackage);
             Run("restore old patch after write failure", TestRestoreOldPatchAfterWriteFailure);
+            Run("report installation progress", TestReportInstallationProgress);
             Run("reject invalid package before writes", TestRejectInvalidPackageBeforeWrites);
 
             foreach (string zipPath in args)
@@ -199,6 +200,34 @@ namespace GuguToolbox.PatchTests
                 AssertFileContent(Path.Combine(paksPath, "ShooterGame-Windows-Chinese.utoc"), "old-utoc");
                 AssertFileDoesNotExist(Path.Combine(paksPath, "ShooterGame-Windows_P.pak"));
                 AssertFileDoesNotExist(Path.Combine(paksPath, "ShooterGame-Windows_P.utoc"));
+            });
+        }
+
+        private static void TestReportInstallationProgress()
+        {
+            WithZip(new Dictionary<string, byte[]>
+            {
+                { "ShooterGame-Windows_P.pak", Bytes("pak") },
+                { "ShooterGame-Windows_P.ucas", Bytes("ucas") },
+                { "ShooterGame-Windows_P.utoc", Bytes("utoc") },
+                { "font/winhttp.dll", Bytes("font") }
+            }, zipPath =>
+            {
+                string gamePath = Path.Combine(Path.GetDirectoryName(zipPath), "game");
+                Directory.CreateDirectory(gamePath);
+                List<PatchInstallProgress> progress = new List<PatchInstallProgress>();
+                PatchPackageAnalysis analysis = PatchPackageAnalyzer.Analyze(zipPath);
+
+                PatchInstallationResult result = PatchPackageInstaller.Install(
+                    zipPath,
+                    gamePath,
+                    analysis,
+                    update => progress.Add(update));
+
+                AssertEqual(4, result.InstalledCount, "expected four installed files");
+                AssertEqual(4, progress.Count, "one progress update per installed file");
+                AssertEqual(4, progress[progress.Count - 1].CompletedFiles, "final completed count should match");
+                AssertEqual(4, progress[progress.Count - 1].TotalFiles, "final total count should match");
             });
         }
 
