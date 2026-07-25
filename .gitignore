@@ -1,6 +1,7 @@
 # Visual Studio / VSCode
 .vs/
 .vscode/
+# Isolated Codex feature worktrees
 .worktrees/
 *.user
 *.suo
