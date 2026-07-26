@@ -6,7 +6,7 @@ using GuguToolbox;
 
 namespace GuguToolbox.PatchTests
 {
-    internal static class Program
+    internal static partial class Program
     {
         private static int _passed;
         private static int _failed;
@@ -21,6 +21,10 @@ namespace GuguToolbox.PatchTests
             Run("restore old patch after write failure", TestRestoreOldPatchAfterWriteFailure);
             Run("report installation progress", TestReportInstallationProgress);
             Run("reject invalid package before writes", TestRejectInvalidPackageBeforeWrites);
+            Run("ark terminal theme contract", TestArkTerminalThemeContract);
+            Run("ark terminal window composition", TestArkTerminalWindowComposition);
+            Run("functional motion contract", TestFunctionalMotionContract);
+            Run("release version alignment", TestReleaseVersionAlignment);
 
             foreach (string zipPath in args)
             {

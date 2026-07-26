@@ -4,7 +4,7 @@
 
 **《方舟:生存飞升》 多功能游戏辅助工具**
 
-![Version](https://img.shields.io/badge/version-0.1.6-blue)
+![Version](https://img.shields.io/badge/version-0.1.7-DFAE52)
 ![Framework](https://img.shields.io/badge/.NET-4.8-purple)
 
 [功能介绍](#功能特性) • [下载安装](#下载安装) • [使用教程](#使用教程)
@@ -77,7 +77,7 @@ GUGU方舟工具箱是一款专为《方舟:生存飞升》(ARK: Survival Ascend
 
 ### 方式一: 直接下载
 1. 前往 [Releases](../../releases) 页面
-2. 下载最新版本的 `GUGU方舟工具箱V0.1.6.zip`
+2. 下载最新版本的 `GUGU方舟工具箱V0.1.7.zip`
 3. 解压到任意目录即可使用
 
 ### 方式二: 源码编译
@@ -101,7 +101,7 @@ GUGU方舟工具箱是一款专为《方舟:生存飞升》(ARK: Survival Ascend
 
 ### 基本使用
 1. 启动《方舟：生存飞升》游戏
-2. 运行 `GUGU方舟工具箱V0.1.6.exe`
+2. 运行 `GUGU方舟工具箱V0.1.7.exe`
 3. 勾选需要关闭的特效（或点击"全选"/"清空"）
 4. 点击"使用"按钮
 5. 工具会自动将命令发送到游戏控制台
@@ -151,7 +151,7 @@ r.Lumen.DiffuseIndirect.Allow 0|r.Water.SingleLayer.Reflection 0|r.VolumetricFog
 ## 📁 项目文件说明
 
 ### 核心文件
-- `GUGU方舟工具箱V0.1.6.exe` - 正式发布主程序
+- `GUGU方舟工具箱V0.1.7.exe` - 正式发布主程序
 - `icon.png` / `icon.ico` - 程序图标
 
 ### 脚本文件
@@ -167,7 +167,12 @@ r.Lumen.DiffuseIndirect.Allow 0|r.Water.SingleLayer.Reflection 0|r.VolumetricFog
 
 ## 📝 版本历史
 
-### v0.1.6 (2026-07-11) - 当前版本
+### v0.1.7 (2026-07-26) - 当前版本
+- ✅ 全新“方舟生存终端”深色界面与统一视觉令牌
+- ✅ 添加窗口进入、标签切换、拖放反馈和安装进度动效
+- ✅ 补齐悬浮、聚焦、选中、禁用和安装状态样式
+
+### v0.1.6 (2026-07-11)
 - ✅ 安装失败自动恢复原有汉化补丁
 - ✅ 大型补丁安装在后台执行并显示逐文件进度
 - ✅ 发布前自动运行补丁测试，测试失败不生成 ZIP

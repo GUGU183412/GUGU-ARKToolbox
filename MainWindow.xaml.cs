@@ -12,6 +12,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.IO;
 using Microsoft.Win32;
 
@@ -80,7 +81,6 @@ namespace GuguToolbox
         
         // 地图标记相关变量
         private string _configFilePath = "";
-        private string _presetFilePath = "";
 
         // Effect settings mapping
         private Dictionary<string, string> effectCommands = new Dictionary<string, string>
@@ -99,9 +99,6 @@ namespace GuguToolbox
         {
             InitializeComponent();
             
-            // 允许拖动窗口
-            this.MouseLeftButtonDown += (sender, e) => { this.DragMove(); };
-            
             // 初始化连点器定时器
             _clickTimer = new DispatcherTimer();
             _clickTimer.Interval = TimeSpan.FromMilliseconds(100); // 0.1秒间隔
@@ -118,6 +115,8 @@ namespace GuguToolbox
 
         private void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
+            PlayWindowEntrance();
+
             // 获取窗口句柄
             var helper = new WindowInteropHelper(this);
             _windowHandle = helper.Handle;
@@ -221,6 +220,80 @@ namespace GuguToolbox
         {
             // 完全退出程序
             Application.Current.Shutdown();
+        }
+
+        private bool MotionEnabled => SystemParameters.ClientAreaAnimation;
+
+        private Brush ThemeBrush(string key)
+        {
+            return (Brush)FindResource(key);
+        }
+
+        private void PlayWindowEntrance()
+        {
+            Shell.Opacity = 1;
+            ShellTranslate.Y = 0;
+            if (!MotionEnabled)
+            {
+                return;
+            }
+
+            Shell.Opacity = 0;
+            ShellTranslate.Y = 12;
+            Storyboard storyboard = ((Storyboard)FindResource("WindowEntranceStoryboard")).Clone();
+            storyboard.Begin(this);
+        }
+
+        private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.LeftButton == MouseButtonState.Pressed)
+            {
+                DragMove();
+            }
+        }
+
+        private void MinimizeButton_Click(object sender, RoutedEventArgs e)
+        {
+            WindowState = WindowState.Minimized;
+        }
+
+        private void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!IsLoaded || e.Source != MainTabs || !(MainTabs.SelectedContent is FrameworkElement content))
+            {
+                return;
+            }
+
+            if (MainTabs.SelectedItem is TabItem selectedTab)
+            {
+                selectedTab.Focus();
+            }
+
+            TranslateTransform translate = content.RenderTransform as TranslateTransform;
+            if (translate == null)
+            {
+                translate = new TranslateTransform();
+                content.RenderTransform = translate;
+            }
+
+            content.Opacity = 1;
+            translate.Y = 0;
+            if (!MotionEnabled)
+            {
+                return;
+            }
+
+            content.Opacity = 0;
+            translate.Y = 8;
+            var easing = new CubicEase { EasingMode = EasingMode.EaseOut };
+            content.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180))
+            {
+                EasingFunction = easing
+            });
+            translate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(180))
+            {
+                EasingFunction = easing
+            });
         }
 
         private void SelectAllButton_Click(object sender, RoutedEventArgs e)
@@ -441,8 +514,7 @@ namespace GuguToolbox
                 }
                 
                 btnHold.Content = "停止长按 (F7)";
-                btnHold.Background = new System.Windows.Media.SolidColorBrush(
-                    (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#FFFF6B6B"));
+                btnHold.Background = ThemeBrush("ArkDangerBrush");
             }
             else
             {
@@ -460,8 +532,7 @@ namespace GuguToolbox
                 }
                 
                 btnHold.Content = "启动长按 (F7)";
-                btnHold.Background = new System.Windows.Media.SolidColorBrush(
-                    (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#FF9866BB"));
+                btnHold.Background = ThemeBrush("ArkInfoBrush");
             }
         }
 
@@ -473,15 +544,13 @@ namespace GuguToolbox
             {
                 _clickTimer.Start();
                 btnToggle.Content = "暂停连点 (F8)";
-                btnToggle.Background = new System.Windows.Media.SolidColorBrush(
-                    (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#FFFF6B6B"));
+                btnToggle.Background = ThemeBrush("ArkDangerBrush");
             }
             else
             {
                 _clickTimer.Stop();
                 btnToggle.Content = "启动连点 (F8)";
-                btnToggle.Background = new System.Windows.Media.SolidColorBrush(
-                    (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#FF4A9EFF"));
+                btnToggle.Background = ThemeBrush("ArkAccentBrush");
             }
         }
 
@@ -650,7 +719,7 @@ namespace GuguToolbox
                 {
                     _gamePath = selectedPath;
                     txtGamePath.Text = selectedPath;
-                    txtGamePath.Foreground = new SolidColorBrush(Color.FromRgb(0, 0, 0));
+                    txtGamePath.Foreground = ThemeBrush("ArkTextPrimaryBrush");
                     MessageBox.Show($"游戏路径设置成功！\n\n路径：{selectedPath}", 
                         "成功", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
@@ -708,9 +777,7 @@ namespace GuguToolbox
                     ProcessPatchFile(files[0]);
                 }
             }
-            
-            dropZone.Background = new System.Windows.Media.SolidColorBrush(
-                (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#FFF5F5F5"));
+
         }
 
         private void DropZone_DragEnter(object sender, DragEventArgs e)
@@ -718,15 +785,44 @@ namespace GuguToolbox
             if (e.Data.GetDataPresent(DataFormats.FileDrop))
             {
                 e.Effects = DragDropEffects.Copy;
-                dropZone.Background = new System.Windows.Media.SolidColorBrush(
-                    (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#FFE3F2FD"));
+                AnimateDropZone(true);
             }
         }
 
         private void DropZone_DragLeave(object sender, DragEventArgs e)
         {
-            dropZone.Background = new System.Windows.Media.SolidColorBrush(
-                (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#FFF5F5F5"));
+            AnimateDropZone(false);
+        }
+
+        private void AnimateDropZone(bool isActive, bool accepted = false)
+        {
+            string borderKey = isActive ? "ArkAccentBrush" : accepted ? "ArkSuccessBrush" : "ArkBorderStrongBrush";
+            dropZone.BorderBrush = ThemeBrush(borderKey);
+            dropZone.Background = isActive
+                ? new SolidColorBrush(Color.FromRgb(32, 42, 38))
+                : ThemeBrush("ArkBackgroundBrush");
+            txtDropHint.Foreground = ThemeBrush(isActive ? "ArkAccentBrush" : accepted ? "ArkSuccessBrush" : "ArkTextSecondaryBrush");
+
+            ScaleTransform scale = dropZone.RenderTransform as ScaleTransform;
+            if (scale == null)
+            {
+                scale = new ScaleTransform(1, 1);
+                dropZone.RenderTransform = scale;
+            }
+
+            double target = isActive ? 1.012 : 1;
+            if (!MotionEnabled)
+            {
+                scale.ScaleX = target;
+                scale.ScaleY = target;
+                return;
+            }
+
+            var easing = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var xAnimation = new DoubleAnimation(target, TimeSpan.FromMilliseconds(160)) { EasingFunction = easing };
+            var yAnimation = new DoubleAnimation(target, TimeSpan.FromMilliseconds(160)) { EasingFunction = easing };
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, xAnimation);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, yAnimation);
         }
 
         private async void BtnInstall_Click(object sender, RoutedEventArgs e)
@@ -752,6 +848,9 @@ namespace GuguToolbox
             {
                 MessageBox.Show($"安装失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                 txtInstallStatus.Text = $"安装失败：{ex.Message}";
+                installProgressBar.Foreground = ThemeBrush("ArkDangerBrush");
+                txtInstallProgress.Text = "安装失败";
+                txtInstallProgress.Foreground = ThemeBrush("ArkDangerBrush");
             }
             finally
             {
@@ -867,9 +966,14 @@ namespace GuguToolbox
 
         private void ProcessPatchFile(string filePath)
         {
+            AnimateDropZone(false);
             _selectedPatchFile = "";
             _selectedPatchAnalysis = null;
             btnInstall.IsEnabled = false;
+            installProgressPanel.Visibility = Visibility.Collapsed;
+            installProgressBar.BeginAnimation(ProgressBar.ValueProperty, null);
+            installProgressBar.Value = 0;
+            txtInstallProgress.Text = "0%";
 
             // 首先检查是否已选择游戏路径
             if (string.IsNullOrEmpty(_gamePath))
@@ -916,6 +1020,7 @@ namespace GuguToolbox
                     info.AppendLine("⚠ 补丁包校验失败：");
                     info.Append(analysis.ErrorMessage);
                     txtInstallStatus.Text = info.ToString();
+                    AnimateDropZone(false);
                     return;
                 }
 
@@ -924,17 +1029,23 @@ namespace GuguToolbox
                 info.Append("\n准备就绪，可以安装！");
                 txtInstallStatus.Text = info.ToString();
                 btnInstall.IsEnabled = !string.IsNullOrEmpty(_gamePath);
+                AnimateDropZone(false, true);
             }
             catch (Exception ex)
             {
                 txtInstallStatus.Text = $"读取压缩包失败：{ex.Message}";
                 btnInstall.IsEnabled = false;
+                AnimateDropZone(false);
             }
         }
 
         private async Task InstallPatchAsync()
         {
             txtInstallStatus.Text = "正在安装补丁...\n";
+            installProgressPanel.Visibility = Visibility.Visible;
+            installProgressBar.Foreground = ThemeBrush("ArkSuccessBrush");
+            txtInstallProgress.Foreground = ThemeBrush("ArkSuccessBrush");
+            UpdateInstallProgress(0);
             PatchPackageAnalysis analysis = _selectedPatchAnalysis ??
                 PatchPackageAnalyzer.Analyze(_selectedPatchFile);
             string patchFile = _selectedPatchFile;
@@ -942,6 +1053,10 @@ namespace GuguToolbox
             IProgress<PatchInstallProgress> progress = new Progress<PatchInstallProgress>(update =>
             {
                 txtInstallStatus.Text = $"正在安装补丁：{update.CompletedFiles}/{update.TotalFiles}\n{update.FileName}";
+                double percent = update.TotalFiles == 0
+                    ? 0
+                    : update.CompletedFiles * 100d / update.TotalFiles;
+                UpdateInstallProgress(percent);
             });
 
             PatchInstallationResult result = await Task.Run(() => PatchPackageInstaller.Install(
@@ -963,6 +1078,7 @@ namespace GuguToolbox
                 txtInstallStatus.Text += $"{description}：{fileName}\n";
             }
 
+            UpdateInstallProgress(100);
             txtInstallStatus.Text += $"\n✓ 安装完成！共安装 {result.InstalledCount} 个文件。";
 
             string message = $"汉化补丁安装成功！\n\n共安装 {result.InstalledCount} 个文件。";
@@ -973,6 +1089,27 @@ namespace GuguToolbox
             message += "\n请重启游戏以应用补丁。";
 
             MessageBox.Show(message, "安装成功", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+
+        private void UpdateInstallProgress(double percent)
+        {
+            percent = Math.Max(0, Math.Min(100, percent));
+            double previous = installProgressBar.Value;
+            installProgressBar.BeginAnimation(ProgressBar.ValueProperty, null);
+            installProgressBar.Value = percent;
+            txtInstallProgress.Text = $"{percent:0}%";
+
+            if (!MotionEnabled)
+            {
+                return;
+            }
+
+            var animation = new DoubleAnimation(previous, percent, TimeSpan.FromMilliseconds(140))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+                FillBehavior = FillBehavior.Stop
+            };
+            installProgressBar.BeginAnimation(ProgressBar.ValueProperty, animation, HandoffBehavior.SnapshotAndReplace);
         }
 
         // ==================== 地图标记功能 ====================

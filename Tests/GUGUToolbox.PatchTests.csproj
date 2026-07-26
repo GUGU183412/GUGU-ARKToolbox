@@ -27,6 +27,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="UiContractTests.cs" />
     <Compile Include="..\PatchInstaller.cs">
       <Link>PatchInstaller.cs</Link>
     </Compile>

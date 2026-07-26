@@ -5,7 +5,7 @@ param(
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
-$version = "0.1.6"
+$version = "0.1.7"
 $productName = "GUGU" + [char]0x65B9 + [char]0x821F + [char]0x5DE5 + [char]0x5177 + [char]0x7BB1
 $releaseName = $productName + "V" + $version
 $outputFolderName = [string][char]0x53D1 + [char]0x5E03 + [char]0x7248 + [char]0x672C
