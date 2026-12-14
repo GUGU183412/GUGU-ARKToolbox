@@ -33,6 +33,8 @@
       <LogicalName>GuguToolbox.Patches.catalog.json</LogicalName>
     </EmbeddedResource>
     <Compile Include="Program.cs" />
+    <Compile Include="PatchLibrary.Sandbox.cs" />
+    <Compile Include="..\ClipboardAccess.cs"><Link>ClipboardAccess.cs</Link></Compile>
     <Compile Include="MarkerTests.cs" />
     <Compile Include="ResourceMapTests.cs" />
     <Compile Include="PatchPartsTests.cs" />

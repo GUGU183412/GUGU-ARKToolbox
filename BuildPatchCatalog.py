@@ -4,6 +4,7 @@ import base64
 import gzip
 import json
 import runpy
+import shutil
 import struct
 import tempfile
 import zipfile
@@ -11,7 +12,7 @@ from pathlib import Path
 
 
 SOURCE = Path(__file__).resolve().parent / '发布版本/GUGU汉化/制作素材'
-VERSION = '101.24.1'
+VERSION = '101.24.2'
 STEM = 'ShooterGame-Windows_P'
 
 
@@ -53,7 +54,7 @@ def component(output, kind, files):
         return dict(File=name, Size=size, Sha256=sha)
 
 
-def split_packages(packages, archives, generator):
+def split_packages(packages, archives, generator, history=()):
     output = SOURCE.parent / 'Components'
     output.mkdir(exist_ok=True)
     core = None
@@ -92,13 +93,19 @@ def split_packages(packages, archives, generator):
             item['Parts'] = dict(Core=core, Text=component(output,'text',{'text.bin':text}),
                 Typeface=component(output,'font',{'font.bin':font, **licenses}), Layout=layout,
                 Index=base64.b64encode(gzip.compress(pak[index:],mtime=0)).decode('ascii'))
-    catalog = json.dumps(packages,indent=2)+'\n'
+    # Keep older combinations identifiable for in-place upgrades and rollbacks.
+    catalog = json.dumps([*packages, *history],indent=2)+'\n'
     (output/'catalog.json').write_text(catalog,encoding='utf-8')
     return catalog
 
 
 def main():
     generator = runpy.run_path(str(SOURCE / '生成汉化包.py'))
+    if generator['VERSION'] != VERSION:
+        raise ValueError('制作素材与发布版本不一致')
+    tracked = Path(__file__).resolve().parent / 'Patches/catalog.json'
+    history = [p for p in json.loads(tracked.read_text(encoding='utf-8-sig'))
+               if p['Version'] != VERSION] if tracked.exists() else []
     with generator['BASE'].open('rb') as stream:
         if hashlib.file_digest(stream, 'sha256').hexdigest() != generator['BASE_SHA256']:
             raise ValueError('基包校验失败')
@@ -107,7 +114,7 @@ def main():
     output.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=SOURCE) as temp, zipfile.ZipFile(generator['BASE']) as source:
         fonts = {'Noto': (SOURCE / 'NotoSansSC-Medium.ttf').read_bytes(),
-                 'YunQ': original_font(generator, source.read(STEM + '.pak'))}
+                 'YunQ': original_font(generator, source.read(generator['SOURCE_STEM'] + '.pak'))}
         packages = []
         for edition, names in [('Standard', rules), ('Bilingual', None)]:
             for font, data in fonts.items():
@@ -116,13 +123,15 @@ def main():
                 packages.append(package_info(path, edition, font))
                 print(path.name, flush=True)
         catalog = Path(temp) / 'catalog.json'
-        catalog.write_text(split_packages(packages, Path(temp), generator), encoding='utf-8')
+        catalog.write_text(split_packages(packages, Path(temp), generator, history), encoding='utf-8')
         for package in packages:
             (Path(temp) / package['File']).replace(output / package['File'])
         catalog.replace(output / catalog.name)
-        tracked = Path(__file__).resolve().parent / 'Patches/catalog.json'
         tracked.parent.mkdir(exist_ok=True)
         tracked.write_bytes((output / catalog.name).read_bytes())
+        generator['RELEASE'].mkdir(exist_ok=True)
+        for edition, key in [('Standard','STANDARD_OUTPUT'), ('Bilingual','OUTPUT')]:
+            shutil.copyfile(output / f'GUGU-{VERSION}-{edition}-Noto.zip', generator[key])
 
 
 if __name__ == '__main__':
@@ -130,11 +139,15 @@ if __name__ == '__main__':
     if sys.argv[1:] == ['--split-existing']:
         archives = SOURCE.parent / 'Patches'
         tracked = Path(__file__).resolve().parent / 'Patches/catalog.json'
-        packages = json.loads(tracked.read_text(encoding='utf-8-sig'))
+        existing = json.loads(tracked.read_text(encoding='utf-8-sig'))
+        packages = [p for p in existing if p['Version'] == VERSION]
+        history = [p for p in existing if p['Version'] != VERSION]
+        if len(packages) != 4:
+            raise ValueError('请先生成当前版本的四个整包')
         for item in packages:
             info = package_info(archives/item['File'], item['Edition'], item['Font'])
             if any(info[k] != item[k] for k in info):
                 raise ValueError('原包与清单不匹配')
-        tracked.write_text(split_packages(packages, archives, runpy.run_path(str(SOURCE/'生成汉化包.py'))), encoding='utf-8')
+        tracked.write_text(split_packages(packages, archives, runpy.run_path(str(SOURCE/'生成汉化包.py')), history), encoding='utf-8')
     else:
         main()

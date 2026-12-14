@@ -83,6 +83,7 @@
     <Compile Include="PatchInstaller.cs" />
     <Compile Include="PatchCatalog.cs" />
     <Compile Include="PatchLibrary.cs" />
+    <Compile Include="PatchLibrary.Game.cs" />
     <Compile Include="PatchParts.cs" />
     <Content Include="发布版本\GUGU汉化\Components\*.zip" Condition="'$(PreviewParts)' == 'true'">
       <Link>Patches\%(Filename)%(Extension)</Link>
@@ -91,6 +92,7 @@
     <Compile Include="MainWindow.Patches.cs" />
     <Compile Include="MainWindow.PatchDownloads.cs" />
     <Compile Include="MainWindow.Environment.cs" />
+    <Compile Include="ClipboardAccess.cs" />
     <Compile Include="MainWindow.Markers.cs" />
     <Compile Include="MarkerStore.cs" />
     <Page Include="Maps\ResourceMap.xaml">

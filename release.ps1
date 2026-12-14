@@ -8,7 +8,7 @@ $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 if ($Offline -and $SingleFile) { throw "Use -SingleFile for the online EXE or -Offline for the bundled ZIP." }
 
-$version = "0.1.8"
+$version = "0.1.9"
 $productName = "GUGU" + [char]0x65B9 + [char]0x821F + [char]0x5DE5 + [char]0x5177 + [char]0x7BB1
 $releaseName = $productName + "V" + $version
 $outputFolderName = [string][char]0x53D1 + [char]0x5E03 + [char]0x7248 + [char]0x672C
@@ -104,8 +104,18 @@ if (-not (Test-Path $sourceExe)) {
     throw "Build output was not found: $sourceExe"
 }
 
+# Exercise the compiled WPF controls in an isolated .NET Framework STA process.
+& powershell.exe -NoProfile -NonInteractive -STA -File (Join-Path $PSScriptRoot "Tests\EnvironmentCommands.ps1") -Exe $sourceExe
+if ($LASTEXITCODE -ne 0) {
+    throw "Environment command tests failed. Release package was not created."
+}
+& powershell.exe -NoProfile -NonInteractive -STA -File (Join-Path $PSScriptRoot "Tests\PatchSelection.ps1") -Exe $sourceExe
+if ($LASTEXITCODE -ne 0) {
+    throw "Patch selection tests failed. Release package was not created."
+}
+
 $singleDirectory = Join-Path $outputRoot "Standalone"
-$singleExe = Join-Path $singleDirectory "$productName.exe"
+$singleExe = Join-Path $singleDirectory "$releaseName.exe"
 New-Item -ItemType Directory -Path $singleDirectory -Force | Out-Null
 Copy-Item -LiteralPath $sourceExe -Destination $singleExe -Force
 Write-Host "Standalone: $singleExe"
@@ -113,6 +123,8 @@ Write-Host "SHA256: $((Get-FileHash -LiteralPath $singleExe -Algorithm SHA256).H
 if ($SingleFile) { return }
 
 New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
+$publicExe = Join-Path $dist "GUGU-ARKToolbox-v$version.exe"
+Copy-Item -LiteralPath $sourceExe -Destination $publicExe
 Copy-Item -LiteralPath $sourceExe -Destination $releaseExe
 
 if (Test-Path $sourceConfig) {
@@ -154,7 +166,7 @@ if ($Offline) {
     Copy-Item -LiteralPath $map -Destination (Join-Path $outputDirectory "Maps")
     Write-ToolboxPackage $offlinePath $packagePaths
 }
-$published = @($zipPath, $map)
+$published = @($publicExe, $zipPath, $map)
 if ($Offline) { $published += $offlinePath }
 $checks = foreach ($item in $published) {
     (Get-FileHash -LiteralPath $item -Algorithm SHA256).Hash.ToLowerInvariant() + "  " + [IO.Path]::GetFileName($item)

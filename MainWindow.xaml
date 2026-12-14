@@ -184,7 +184,7 @@
                             <Border Style="{StaticResource ArkStatusChip}">
                                 <TextBlock FontSize="11" Foreground="{DynamicResource ArkTextSecondaryBrush}">
                                     <Run Text="F10" Foreground="{DynamicResource ArkTextPrimaryBrush}" FontWeight="SemiBold"/>
-                                    <Run Text=" 显隐 · V0.1.8"/>
+                                    <Run Text=" 显隐 · V0.1.9"/>
                                 </TextBlock>
                             </Border>
                         </StackPanel>
@@ -224,7 +224,7 @@
                                 <ColumnDefinition Width="24"/>
                                 <ColumnDefinition Width="0.64*"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="一键优化" Style="{StaticResource PageHeading}" ToolTip="游戏运行时，点击方案立即应用"/>
+                            <TextBlock Text="一键优化" Style="{StaticResource PageHeading}" ToolTip="游戏运行时，点击方案会复制并一次粘贴全部设置"/>
                             <UniformGrid Grid.Row="1" Columns="1" Rows="4" Margin="0,-4">
                                 <RadioButton x:Name="balancedPreset" GroupName="EnvironmentPresets" Style="{StaticResource ChoiceTile}"
                                              Content="均衡优化" AutomationProperties.HelpText="保留光照和水面细节"
@@ -256,12 +256,12 @@
                                 <Grid>
                                     <UniformGrid Columns="1" Rows="8">
                                         <CheckBox x:Name="chkRemoveSomeLight" Content="全局间接光照" Tag="减少场景中的反弹光" Style="{StaticResource EffectOption}"/>
-                                        <CheckBox x:Name="chkCloseSomeTreeLight" Content="远景阴影" Tag="减少远处树木和物体投影" Style="{StaticResource EffectOption}"/>
-                                        <CheckBox x:Name="chkRemoveGroundGrass" Content="地表杂草与碎石" Tag="减少地面植被遮挡" Style="{StaticResource EffectOption}"/>
+                                        <CheckBox x:Name="chkCloseSomeTreeLight" Content="距离场阴影" Tag="减少远处物体的投影" Style="{StaticResource EffectOption}"/>
+                                        <CheckBox x:Name="chkRemoveGroundGrass" Content="地表杂草与碎石" Tag="隐藏地表杂草和装饰性碎石" Style="{StaticResource EffectOption}"/>
                                         <CheckBox x:Name="chkRemoveVolumetricCloud" Content="体积云" Tag="移除天空中的立体云层" Style="{StaticResource EffectOption}"/>
                                         <CheckBox x:Name="chkRemoveFog" Content="环境雾" Tag="减轻远处的雾气遮挡" Style="{StaticResource EffectOption}"/>
-                                        <CheckBox x:Name="chkRemoveUnderwater" Content="体积雾" Tag="减少水下与陆地雾效" Style="{StaticResource EffectOption}"/>
-                                        <CheckBox x:Name="chkRemoveWaterSurface" Content="水面渲染" Tag="隐藏水面材质" Style="{StaticResource EffectOption}"/>
+                                        <CheckBox x:Name="chkRemoveUnderwater" Content="体积雾" Tag="减少光照形成的立体雾效" Style="{StaticResource EffectOption}"/>
+                                        <CheckBox x:Name="chkRemoveWaterSurface" Content="水面渲染" Tag="关闭单层水面渲染" Style="{StaticResource EffectOption}"/>
                                         <CheckBox x:Name="chkRemoveWaterReflection" Content="水面反射" Tag="移除水面倒影" Style="{StaticResource EffectOption}"/>
                                     </UniformGrid>
                                     <Border Height="1" Background="{DynamicResource ArkBorderBrush}" VerticalAlignment="Center"/>
@@ -270,8 +270,10 @@
                             <Border Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource ActionFooter}">
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right" x:Name="applyEnvironment" Content="应用设置"
+                                            ToolTip="将 8 项设置复制到剪贴板，自动粘贴到游戏控制台并回车"
                                             Style="{StaticResource ArkPrimaryButton}" MinWidth="112" Height="38" Click="ApplyButton_Click"/>
                                     <Button DockPanel.Dock="Right" Content="复制指令" Margin="0,0,10,0" Height="38"
+                                            ToolTip="仅复制整行指令，供手动粘贴"
                                             Style="{StaticResource ArkSecondaryButton}" Click="CopyEffects_Click"/>
                                     <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
                                         <TextBlock x:Name="effectSummary" Style="{StaticResource FooterSummary}"/>
@@ -634,7 +636,7 @@
                                             <Path Data="M4,14 V20 H20 V14 M12,16 V3 M6,9 L12,3 18,9"
                                                   Stroke="{DynamicResource ArkSelectedTextBrush}" StrokeThickness="1.6"
                                                   StrokeLineJoin="Round" HorizontalAlignment="Center"/>
-                                            <TextBlock x:Name="txtDropHint" Text="选择或拖入 ZIP 文件" HorizontalAlignment="Center"
+                                            <TextBlock x:Name="txtDropHint" Text="选择或拖入汉化 ZIP" HorizontalAlignment="Center"
                                                        Foreground="{DynamicResource ArkTextPrimaryBrush}" Margin="0,6,0,0" FontWeight="SemiBold"/>
                                         </StackPanel>
                                     </Border>

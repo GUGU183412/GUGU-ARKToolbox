@@ -4,7 +4,7 @@
 
 **《方舟:生存飞升》 多功能游戏辅助工具**
 
-![Version](https://img.shields.io/badge/version-0.1.8-DFAE52)
+![Version](https://img.shields.io/badge/version-0.1.9-DFAE52)
 ![Framework](https://img.shields.io/badge/.NET-4.8-purple)
 
 [功能介绍](#功能特性) • [下载安装](#下载安装) • [使用教程](#使用教程)
@@ -20,14 +20,18 @@ GUGU方舟工具箱是一款专为《方舟:生存飞升》(ARK: Survival Ascend
 ## ✨ 功能特性
 
 ### 🎨 环境特效设置
-- ✅ 去除一些光影 (r.Lumen.DiffuseIndirect.Allow)
-- ✅ 去除水表面 (r.Water.SingleLayer)
-- ✅ 去除水下黑暗 (r.VolumetricFog)
-- ✅ 去除云层 (r.VolumetricCloud)
-- ✅ 去除水面反光 (r.Water.SingleLayer.Reflection)
-- ✅ 关闭一些树林光效 (r.DistanceFieldShadowing)
-- ✅ 去除地面杂草和小石头 (grass.Enable)
-- ✅ 去除雾气 (r.fog)
+鼠标悬停在选项上可查看将要发送的指令。勾选「地表杂草与碎石」发送 `grass.SizeScale 0`，取消勾选发送 `grass.SizeScale 1`。
+
+| 画面效果 | 控制台变量 |
+| --- | --- |
+| 全局间接光照 | `r.Lumen.DiffuseIndirect.Allow` |
+| 距离场阴影 | `r.DistanceFieldShadowing` |
+| 地表杂草与碎石 | `grass.SizeScale` |
+| 体积云 | `r.VolumetricCloud` |
+| 环境雾 | `r.Fog` |
+| 体积雾 | `r.VolumetricFog` |
+| 水面渲染 | `r.Water.SingleLayer` |
+| 水面反射 | `r.Water.SingleLayer.Reflection` |
 
 ### 🖱️ 连点器功能
 - ✅ 支持键盘/鼠标连点
@@ -44,12 +48,19 @@ GUGU方舟工具箱是一款专为《方舟:生存飞升》(ARK: Survival Ascend
 - ✅ 自动检测 Steam 游戏路径
 退出游戏，在「汉化补丁」页确认游戏根目录。工具箱会识别已安装的 GUGU 汉化，自动选中对应的名称显示与字体。
 
-1. 分别选择「名称显示」「游戏字体」和「补丁版本」。普通中文与恐龙物品双语共用两款字体。V101.24.1 支持独立组件，首次安装使用一份公共资源、一份译文和一款字体。更换字体只需要目标字体包，切换名称显示只需要对应译文。旧版完整 ZIP 仍支持本地安装。
+V0.1.9 能自动选中与已安装汉化的名称显示、字体相同的最新版本。点击「检查更新」，看到「更新至 V101.24.2」后点击即可升级。若新版暂缺当前组合，工具箱会保留原选择。仍可手动选择其他版本。
+
+**本地 ZIP 安装**　退出游戏后，在「从本地 ZIP 安装」中选择或拖入完整的汉化 ZIP，点击「安装本地包」。从工具箱在线版切换时，确认后会先备份当前汉化。本地包使用自带的译文和字体。
+
+工具箱按补丁结构识别兼容的 ZIP。通过工具箱安装完整的 `ShooterGame-Windows_P` 或 `ShooterGame-Windows_1_P` 三件套后，会在 `ShooterGame\GUGU-Backups` 保存对应文件指纹的本地记录。再次检测时只有文件匹配才显示来源，鼠标悬停可查看 ZIP 文件名。文件名中的版本号仅供参考。
+
+1. 分别选择「名称显示」「游戏字体」和「补丁版本」。普通中文与恐龙物品双语共用两款字体。V101.24.1 和 V101.24.2 均支持独立组件，首次安装使用一份公共资源、一份译文和一款字体。更换字体只需要目标字体包，切换名称显示只需要对应译文。旧版完整 ZIP 仍支持本地安装。
 2. 点击「检查更新」只从 [GitHub 汉化发布页](https://github.com/GUGU183412/GUGU-ARKToolbox/releases/tag/patches) 获取清单。在「选择下载」中单独勾选组件，核对预计下载量，点击「下载所选」缓存到本机。已缓存的包会核对校验值，损坏时重新下载。取消下载会保留已完成项。下载无需退出游戏，不会自动安装。
 3. 点击安装或切换按钮。工具箱在本地合成游戏所需的 PAK 并核对 SHA-256。切换同版字体时复用原译文，保留 UCAS 和 UTOC。若遇到不支持拆分的历史清单，界面会列出完整补丁。独立组件用于工具箱安装，不能直接解压到游戏目录。
-4. 点击「卸载汉化」并确认，仅移除与已知清单匹配的 ShooterGame-Windows_P.pak、.ucas 和 .utoc，保留其他补丁和 DLL。若同名文件不匹配，先检查更新，仍有冲突时请单独备份并移走旧文件。
+4. 从本地包切回在线版或遇到残留补丁时，退出游戏，点击「恢复官方默认」。工具会列出 `ShooterGame-Windows_P` 和 `ShooterGame-Windows_1_P` 两组中存在的 `.pak`、`.ucas`、`.utoc`。请确认它们都属于要移走的汉化。确认后将列出的文件移到游戏目录下的 `ShooterGame\GUGU-Backups`，重新检测后即可安装。保留其他文件和 DLL。
+5. 已识别的 GUGU 汉化可点击「卸载汉化」并确认，仅移除与已知清单匹配的三个文件。
 
-在「本地安装」区域选择或拖入 ZIP，核对底部文件名后点击「安装本地包」。点击「取消选择」可返回版本列表。旧格式压缩包可能覆盖同名文件、清理旧汉化或安装 winhttp.dll，请仅使用可信来源，提前备份。旧版 DLL 和第三方补丁不在一键卸载范围内。
+点击「取消选择」可返回版本列表。本地 ZIP 不会按文件名中的中文、Chinese 或 cn 批量清理补丁。旧格式压缩包可能安装 winhttp.dll，请仅使用可信来源。第三方 DLL 不在一键卸载范围内。
 
 ### 🗺️ 地图标记管理
 - ✅ 导出/导入地图标记预设
@@ -71,7 +82,7 @@ GUGU方舟工具箱是一款专为《方舟:生存飞升》(ARK: Survival Ascend
 
 地图包保存在 `%LOCALAPPDATA%\GuguToolbox\Maps`。移除缓存不影响游戏设置。加载前会校验包大小与 SHA-256。
 
-轻量版首次加载地图时会从 V0.1.8 发布页下载 `dragontopia-v1.gugumap`。离线版已内置同一文件。开发时可用 `py Maps/build.py`（NumPy、Pillow）重新生成地图包与校验清单，然后重新编译。
+轻量版首次加载地图时会从 V0.1.9 发布页下载 `dragontopia-v1.gugumap`。离线版已内置同一文件。开发时可用 `py Maps/build.py`（NumPy、Pillow）重新生成地图包与校验清单，然后重新编译。
 
 ### 🎯 其他功能
 - ✅ F10 全局热键隐藏/显示窗口
@@ -96,15 +107,15 @@ GUGU方舟工具箱是一款专为《方舟:生存飞升》(ARK: Survival Ascend
 
 ## 📦 下载安装
 
-### [下载单文件版 EXE（推荐，325 KiB）](https://github.com/GUGU183412/GUGU-ARKToolbox/releases/download/v0.1.8/GUGU-ARKToolbox.exe)
+### [下载单文件版 EXE（推荐，V0.1.9）](https://github.com/GUGU183412/GUGU-ARKToolbox/releases/download/v0.1.9/GUGU-ARKToolbox-v0.1.9.exe)
 
-下载 `GUGU-ARKToolbox.exe` 后可直接运行，需 Windows 和 .NET Framework 4.8。图标和初始汉化清单已内置，首次使用汉化组件或资源地图时按需联网下载，缓存与个人设置保存在 `%LOCALAPPDATA%\GuguToolbox`。分享时只需发送这个 EXE。
+下载 `GUGU-ARKToolbox-v0.1.9.exe` 后可直接运行，需 Windows 和 .NET Framework 4.8。图标和初始汉化清单已内置，首次使用汉化组件或资源地图时按需联网下载，缓存与个人设置保存在 `%LOCALAPPDATA%\GuguToolbox`。分享时只需发送这个 EXE。
 
 使用 `.\release.ps1 -SingleFile -NoPause` 构建到 `发布版本\Standalone`。此模式不会覆盖已发布的 ZIP。
 
 ### ZIP 版下载
-1. 下载[轻量版](https://github.com/GUGU183412/GUGU-ARKToolbox/releases/download/v0.1.8/GUGU-ARKToolbox-v0.1.8.zip)，按需获取汉化和地图。网络不便时可选择[离线版](https://github.com/GUGU183412/GUGU-ARKToolbox/releases/download/v0.1.8/GUGU-ARKToolbox-v0.1.8-offline.zip)，已内置五个汉化组件与资源地图。
-2. 完整解压 ZIP，保留原有目录结构。启动 `GUGU方舟工具箱V0.1.8.exe`，在「汉化补丁」里选择名称显示和字体。请先退出游戏再安装。
+1. 下载[轻量版](https://github.com/GUGU183412/GUGU-ARKToolbox/releases/download/v0.1.9/GUGU-ARKToolbox-v0.1.9.zip)，按需获取汉化和地图。网络不便时可选择[离线版](https://github.com/GUGU183412/GUGU-ARKToolbox/releases/download/v0.1.9/GUGU-ARKToolbox-v0.1.9-offline.zip)，已内置八个汉化组件与资源地图。
+2. 完整解压 ZIP，保留原有目录结构。启动 `GUGU方舟工具箱V0.1.9.exe`，在「汉化补丁」里选择名称显示和字体。请先退出游戏再安装。
 
 ### 源码编译
 
@@ -114,7 +125,7 @@ GUGU方舟工具箱是一款专为《方舟:生存飞升》(ARK: Survival Ascend
 3. 按 `Ctrl+Shift+B` 编译
 
 ### 打包程序
-双击运行 `打包.bat` 生成轻量版。构建离线版时，将[汉化发布页](https://github.com/GUGU183412/GUGU-ARKToolbox/releases/tag/patches)中与清单匹配的五个组件 ZIP 放在 `发布版本\GUGU汉化\Components`，运行 `.\release.ps1 -Offline -NoPause`。脚本会对组件去重、验证合成结果并写入 `发布版本\v0.1.8`。
+双击运行 `打包.bat` 生成轻量版。构建离线版时，将[汉化发布页](https://github.com/GUGU183412/GUGU-ARKToolbox/releases/tag/patches)中与清单匹配的组件 ZIP 放在 `发布版本\GUGU汉化\Components`，运行 `.\release.ps1 -Offline -NoPause`。脚本会对组件去重、验证合成结果并写入 `发布版本\v0.1.9`。
 
 ### 设置图标（可选）
 1. 准备 `icon.png` 和 `icon.ico` 文件
@@ -127,11 +138,11 @@ GUGU方舟工具箱是一款专为《方舟:生存飞升》(ARK: Survival Ascend
 ### 基本使用
 工具箱首次启动使用白色主题。点击标题栏右侧的「深色」或「浅色」立即切换，工具箱会在本地记住选择。
 
-在「环境设置」中点击左侧方案，工具箱会更新勾选并向运行中的游戏发送指令。游戏未启动时仅更新勾选，进入游戏后再点「应用设置」。
+在「环境设置」中点击左侧方案或「应用设置」，工具箱会切到游戏窗口，将八项设置合成一行复制到剪贴板，打开控制台，按一次 Ctrl+V 并回车。指令会留在剪贴板中。游戏未启动时仅更新勾选，进入游戏后再点「应用设置」。
 
 | 快捷方案 | 关闭的效果 |
 | --- | --- |
-| 均衡优化 | 远景阴影、体积云、体积雾 |
+| 均衡优化 | 距离场阴影、体积云、体积雾 |
 | 流畅优先 | 全部八项 |
 | 清晰视野 | 地表杂草与碎石、体积云、环境雾、体积雾 |
 | 水下探索 | 体积雾、水面渲染、水面反射 |
@@ -143,7 +154,7 @@ GUGU方舟工具箱是一款专为《方舟:生存飞升》(ARK: Survival Ascend
 
 ### 注意事项
 - 游戏控制台使用 **~ 键**（波浪号键）打开/关闭
-- 如果发送失败，可点击「复制指令」并手动粘贴到游戏控制台。
+- 发送期间请勿切换窗口或复制其他内容。若中途停止，请先检查控制台已有内容，清空输入行后可用「复制指令」手动粘贴并回车。
 
 ## 技术实现
 
@@ -151,10 +162,10 @@ GUGU方舟工具箱是一款专为《方舟:生存飞升》(ARK: Survival Ascend
 - **WPF** - 用户界面框架
 - **.NET Framework 4.8** - 运行时环境
 - **Windows API** - 用于窗口查找和键盘输入模拟
-  - `FindWindow` - 查找游戏窗口
+  - `Process.MainWindowHandle` - 按游戏进程查找窗口
   - `SetForegroundWindow` - 激活游戏窗口
   - `keybd_event` - 模拟键盘输入
-  - `SendKeys` - 发送命令文本
+  - `SendKeys` - 发送一次 Ctrl+V 粘贴整行指令
 
 ## 命令格式
 
@@ -171,7 +182,7 @@ r.Lumen.DiffuseIndirect.Allow 0|r.Water.SingleLayer.Reflection 0|r.VolumetricFog
 - 手动复制命令到游戏控制台
 
 **问题：命令未生效**
-- 确保在游戏中按TAB键可以打开控制台
+- 确保在游戏中按 ~ 键可以打开控制台
 - 检查游戏版本是否支持这些命令
 - 某些服务器可能禁用了控制台命令
 
@@ -182,7 +193,7 @@ r.Lumen.DiffuseIndirect.Allow 0|r.Water.SingleLayer.Reflection 0|r.VolumetricFog
 ## 📁 项目文件说明
 
 ### 核心文件
-- `GUGU方舟工具箱V0.1.8.exe` - 正式发布主程序
+- `GUGU方舟工具箱V0.1.9.exe` - 本地构建主程序
 - `icon.png` / `icon.ico` - 程序图标
 
 ### 脚本文件
@@ -193,6 +204,12 @@ r.Lumen.DiffuseIndirect.Allow 0|r.Water.SingleLayer.Reflection 0|r.VolumetricFog
 - `README.md` - 项目说明（本文件）
 
 ## 📝 版本历史
+
+### v0.1.9 (2026-12-14)
+
+- 本地 ZIP 入口使用通用名称，记录兼容汉化包的来源，检测双补丁冲突，支持确认后备份并恢复。
+- 环境设置支持整组粘贴指令，修正杂草与碎石指令，改善剪贴板占用时的重试。
+- 本地安装保留无关文件，升级时自动匹配名称显示和字体。
 
 ### v0.1.8 (2026-12-14)
 - 名称显示和字体独立选择，支持组件按需下载、缓存校验、切换与卸载。

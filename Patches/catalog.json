@@ -1,5 +1,197 @@
 [
   {
+    "Version": "101.24.2",
+    "Edition": "Standard",
+    "Font": "Noto",
+    "File": "GUGU-101.24.2-Standard-Noto.zip",
+    "Size": 144368005,
+    "Sha256": "ff708223bc6ef85d8d3f7592b3a748ac484307008279a1c429b0923effb53405",
+    "Hashes": {
+      "pak": "98ab9d66d060d731ba9759d30833eb8c2d8477c04d373b6c59545cc3a2e5673c",
+      "ucas": "bf6a0f754865eb6d463af0f33105cd6296f2af6de73e9d7ef96b0bfdb5447597",
+      "utoc": "b96e153a1dd3525226e3151e1289b6b39ae78260bc47db4203597b724f1d86ac"
+    },
+    "Parts": {
+      "Core": {
+        "File": "GUGU-core-25fe625ec50b9bd0602577554936948d04472d95adc0bfc8129573232c9b7363.zip",
+        "Size": 78312262,
+        "Sha256": "25fe625ec50b9bd0602577554936948d04472d95adc0bfc8129573232c9b7363"
+      },
+      "Text": {
+        "File": "GUGU-text-0e298b84c1ce1697be0abc8db12f1e8835d4dfc2c208ff491f6c0e6a372e6d85.zip",
+        "Size": 7468880,
+        "Sha256": "0e298b84c1ce1697be0abc8db12f1e8835d4dfc2c208ff491f6c0e6a372e6d85"
+      },
+      "Typeface": {
+        "File": "GUGU-font-5f2e8bdf727aa1953c9cf95b7b2335c7c8f9880bd4df02aa734733e3bac4ef72.zip",
+        "Size": 6513254,
+        "Sha256": "5f2e8bdf727aa1953c9cf95b7b2335c7c8f9880bd4df02aa734733e3bac4ef72"
+      },
+      "Layout": [
+        8997,
+        148,
+        8997,
+        -6509126,
+        -6509126,
+        2744879,
+        1974216,
+        2744879,
+        -6509126,
+        -6509126,
+        -6509126,
+        -6509126,
+        -6509126,
+        -6509126,
+        -6509126
+      ],
+      "Index": "H4sIAAAAAAAC/+2aDXBU1RXH/wkC8pGErxJoAs2XKZiPBVv5mtAihIQIhMAGJIDEzWZJNlny7GYDaSyalk6jVaMIoUJRTEFMaYOAtDROgdoqaDFSKVpt0SaI4JRCrVW0JZT+3m6CBA0kTu3sTHeHwz33nHPPPed//++9OwO9JSUnW3x/FMYsJWv8XQwKQvIT3u1m6tXXyPvbenBi/IXRMQ1bCk4fXbOtbm7jsQ29zbj3LL64gz18cYvG/O3pkM2ZBWvL/7Ul9KWU4c9XP/5WeYQ0SZVNpv+ZAulojDe06bpYKVc+X0Psx77HRlQ2vZnGuLpWp9PtumEqeib17ZbSD0jjl0vXFVHbo9L5cmmmS1rxXWnVNslRL2Uj76E/8WMp8wmpqk564CfSYvRwbEcY522VQh9njng2SP/cIt29Ufot89t+JB1aQxz5//5DcvwUPPCXrpcOY9uNvIn9ZeaxrE1kXvOgNHwt+gNSz1WSm3n9dmI30yj7/Rr9AHuO2SHNp7YzSF/qvAPbHsY1T0plxIpak4gZyp79iIljnrWJXNQVR+zb9PEMdbaw70zqXMeaBOJy8e19jH2xzcc2G0ljzevUPR4ZSY5fIa+R7w3mvRhPUNdG4nahtzxMf8T/AXzqyfUb+vsH8xHEfvSI9Ci5X8TWjP+NWmkQ8nPmH9wrvU/P+2qkPuBxnjWbkPvBopE6M8EmiPr6I3X0dIG9qqhxH7XsI24X/juZTwXvVeuk6djGbPD1kIa9ij0OYn/kB9JE9Gj2GlElbbsPTNlzNHsuwH8t++3Af5w9a+llFPVlr5ZCvidtJvds9hkBR8ayLph1EXdLy6qlctbOxTeJ8+rOGEKOOfSYCDa38jTUzyfveHqN8vEybp09wMsAL/2Ll4Mrm4pO7VfEsBzNOzpS8ZzTjUgjZ/sn5BwSynwg8hD9hnGuJdimMH+HsTvjWsYhjK8wNiPXo7+KVHP+UTulHPQ/Mw5ERiE9kU3ICXJVkXMz57+b+t6mvrMrpaJKuEJ/hx5if/SGb8MX7KfoOzhHunceZ4mcQsrpJZF3/4f09dwtcH6mtHwBuOJLmCM9tVAaPElanSgZo8g3mT7wrfw6fEnnTAbD+Ruph+dxWV/6GwdXsaffCo/vlCrd4PEN8oLt+mXgTQ0tWdKWVGlhHqNVumYJGLPndwol+2zwAddzi6QX2Ks6GXyIuXkxsWPhzFfom31uC6tsWtf4rp4/l6J9EcOVAEbjkIPg9wJyHunDPAq5H4x6gZUL2wTmZxh7m+fBaJ5XX2QjIuQkYhBbh1jhZQz8GAmGe8CyElkPjtMreH7ow4WezTvnOTDNoe691BkFnvHUns2aSfQdB3YfZvO8U//h6WDOWAc+jRPhcqT0/a9Jd2FbSq87Z0jFK3g+wKzWQ957WG+A6Tfxl/KMTYDfSeDNOR2e4uOe7XRoUIB7/1vumd+iBw+NCwp8iwLfIn+7I70avSHAywAv/Y6XkZ4LAV4GeOl3vMzbnxcc4GWAl/7Gy7oh+wO8DPDS73h5pmhktwAvA7z0N15+dc99AV4GeOlXvDR/5r/t5RxoDi/+KGelOd/78IGWn523ZPdDP7w1OKZ6R8aJSPTFu3aeXbniWE0iekZY/YXoX7zU8GwwOLxy9N9nxza/vqg755Y66I8fRN3x+yM9WDtoZ4/+1sIdr/WUimvumbYp73ejsnqBWUZ9zsJjTw19pw91nXwr/FtZsX+tDJW2157MfbJm4vtD+sPNAV9s2O18+fj2gdIv66wtYxJODp02WFp4PDq/my3l2aYhnBd1xCFTSwqcJQ7LFKPE4yjxWGYYdpvLWWHzOI0SS6vP+2+WoRdjk12GfanDYzM7/HLnMuS3Jglpl8TtKFXnc1QUdpDDRHc0Yi00DI/DnW5b2kGiSwPaKhrQfmFrSvMwupyyyHallOaZdjllW8+fntKkxrCrgOflaL9PBnnt135s986ho3zaFzqo1OsMuczpNSZ3tTfvqpjOrPJG3nBZZJarjMJLLfYldsPtyC1zXlybbRiuUkua0VZuUhdXqo2UnVvkDf/SVcM/Fda2MK8z5bN0aLWVlF6C0vD/ylP9OZHKX14W8R2Q7ibrTZa5GZZUZymA56N5q468crQ3ZugVYj7j85TQ2SJ9RA9qfZgyDY9hcuLmrKR5NrfTludymAG5ywsKPcllS1DND1BiB8lT3bYCVON2p81i9bjL7J4yMPMVFN2JNd7ACV1LnmWYB2f1tFLLbMT8tJpVp9nsjtx2/smGUexrw/x2ft7vnP/br0pcBymz3M6lNtdUm9tTeJH70Z2I9QZe37mk5sFDObASVxmlz5o8a0ZqrvmX7+DNS9CwS5hunZI02WWzFydVFE5j6gsyb0eRlwUZrvx2MeatiUuRZt3uKDFjkuY4CspcNrfPa96jzDvSxRdsrpnA5zPvVYHv0dW+R+aLvyMEzdtoeDtfO/DNC+onfs0DjAV9GSvCfP8r7i8RPvvpp8N7DkyMveXEixmejeVHihLn7o1f4HLmyY9/iXTgYPwPB5oewSgoAAA="
+    }
+  },
+  {
+    "Version": "101.24.2",
+    "Edition": "Standard",
+    "Font": "YunQ",
+    "File": "GUGU-101.24.2-Standard-YunQ.zip",
+    "Size": 141265400,
+    "Sha256": "4ed57b8cebbdea9bd804ea1d9652138410be8880e3c88a1d32d87faaae906886",
+    "Hashes": {
+      "pak": "9fa0cbb2dda61b25ca0db327ba2a37bf0731d00ffaca728d556447a4c67ce019",
+      "ucas": "bf6a0f754865eb6d463af0f33105cd6296f2af6de73e9d7ef96b0bfdb5447597",
+      "utoc": "b96e153a1dd3525226e3151e1289b6b39ae78260bc47db4203597b724f1d86ac"
+    },
+    "Parts": {
+      "Core": {
+        "File": "GUGU-core-25fe625ec50b9bd0602577554936948d04472d95adc0bfc8129573232c9b7363.zip",
+        "Size": 78312262,
+        "Sha256": "25fe625ec50b9bd0602577554936948d04472d95adc0bfc8129573232c9b7363"
+      },
+      "Text": {
+        "File": "GUGU-text-0e298b84c1ce1697be0abc8db12f1e8835d4dfc2c208ff491f6c0e6a372e6d85.zip",
+        "Size": 7468880,
+        "Sha256": "0e298b84c1ce1697be0abc8db12f1e8835d4dfc2c208ff491f6c0e6a372e6d85"
+      },
+      "Typeface": {
+        "File": "GUGU-font-e28b164648794f36c8c30f0180558f15c89a4ba1a8fe0010fc7fe3ff0f35306f.zip",
+        "Size": 6168462,
+        "Sha256": "e28b164648794f36c8c30f0180558f15c89a4ba1a8fe0010fc7fe3ff0f35306f"
+      },
+      "Layout": [
+        8997,
+        148,
+        8997,
+        -6164669,
+        -6164669,
+        2744879,
+        1974216,
+        2744879,
+        -6164669,
+        -6164669,
+        -6164669,
+        -6164669,
+        -6164669,
+        -6164669,
+        -6164669
+      ],
+      "Index": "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"
+    }
+  },
+  {
+    "Version": "101.24.2",
+    "Edition": "Bilingual",
+    "Font": "Noto",
+    "File": "GUGU-101.24.2-Bilingual-Noto.zip",
+    "Size": 144840820,
+    "Sha256": "ef1be10866dfd0190abcdc29bd831e4cc580ea6fd7a6e31077e2e160003e68b4",
+    "Hashes": {
+      "pak": "ef8513cdc931f5e652fbb01c3e45caa89e6796df6a49bffae81ef70c76fe3af8",
+      "ucas": "bf6a0f754865eb6d463af0f33105cd6296f2af6de73e9d7ef96b0bfdb5447597",
+      "utoc": "b96e153a1dd3525226e3151e1289b6b39ae78260bc47db4203597b724f1d86ac"
+    },
+    "Parts": {
+      "Core": {
+        "File": "GUGU-core-25fe625ec50b9bd0602577554936948d04472d95adc0bfc8129573232c9b7363.zip",
+        "Size": 78312262,
+        "Sha256": "25fe625ec50b9bd0602577554936948d04472d95adc0bfc8129573232c9b7363"
+      },
+      "Text": {
+        "File": "GUGU-text-aa91355b18c28ad51a02b64bb9bd814742b14173d48fa1e7d27c00258e999d73.zip",
+        "Size": 7941508,
+        "Sha256": "aa91355b18c28ad51a02b64bb9bd814742b14173d48fa1e7d27c00258e999d73"
+      },
+      "Typeface": {
+        "File": "GUGU-font-5f2e8bdf727aa1953c9cf95b7b2335c7c8f9880bd4df02aa734733e3bac4ef72.zip",
+        "Size": 6513254,
+        "Sha256": "5f2e8bdf727aa1953c9cf95b7b2335c7c8f9880bd4df02aa734733e3bac4ef72"
+      },
+      "Layout": [
+        8997,
+        148,
+        8997,
+        -6509126,
+        -6509126,
+        2909362,
+        2117994,
+        2909362,
+        -6509126,
+        -6509126,
+        -6509126,
+        -6509126,
+        -6509126,
+        -6509126,
+        -6509126
+      ],
+      "Index": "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"
+    }
+  },
+  {
+    "Version": "101.24.2",
+    "Edition": "Bilingual",
+    "Font": "YunQ",
+    "File": "GUGU-101.24.2-Bilingual-YunQ.zip",
+    "Size": 141738134,
+    "Sha256": "2710479becfe9cc4074ad27736a62c693be735dd0e503331c1c4817ce913352b",
+    "Hashes": {
+      "pak": "3de289ebca46c21acf62eb66f396b7a3ba3d7048f3ff76d68d8431924b312467",
+      "ucas": "bf6a0f754865eb6d463af0f33105cd6296f2af6de73e9d7ef96b0bfdb5447597",
+      "utoc": "b96e153a1dd3525226e3151e1289b6b39ae78260bc47db4203597b724f1d86ac"
+    },
+    "Parts": {
+      "Core": {
+        "File": "GUGU-core-25fe625ec50b9bd0602577554936948d04472d95adc0bfc8129573232c9b7363.zip",
+        "Size": 78312262,
+        "Sha256": "25fe625ec50b9bd0602577554936948d04472d95adc0bfc8129573232c9b7363"
+      },
+      "Text": {
+        "File": "GUGU-text-aa91355b18c28ad51a02b64bb9bd814742b14173d48fa1e7d27c00258e999d73.zip",
+        "Size": 7941508,
+        "Sha256": "aa91355b18c28ad51a02b64bb9bd814742b14173d48fa1e7d27c00258e999d73"
+      },
+      "Typeface": {
+        "File": "GUGU-font-e28b164648794f36c8c30f0180558f15c89a4ba1a8fe0010fc7fe3ff0f35306f.zip",
+        "Size": 6168462,
+        "Sha256": "e28b164648794f36c8c30f0180558f15c89a4ba1a8fe0010fc7fe3ff0f35306f"
+      },
+      "Layout": [
+        8997,
+        148,
+        8997,
+        -6164669,
+        -6164669,
+        2909362,
+        2117994,
+        2909362,
+        -6164669,
+        -6164669,
+        -6164669,
+        -6164669,
+        -6164669,
+        -6164669,
+        -6164669
+      ],
+      "Index": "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"
+    }
+  },
+  {
     "Version": "101.24.1",
     "Edition": "Standard",
     "Font": "Noto",

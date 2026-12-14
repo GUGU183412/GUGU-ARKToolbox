@@ -80,7 +80,7 @@ namespace GuguToolbox
             string source = Path.Combine(folder, "MapSource.txt");
             string bundled = Path.Combine(folder, "Maps", MapManifest.FileName);
             string local = File.Exists(bundled) ? bundled : File.Exists(source) ? File.ReadAllText(source).Trim() : null;
-            return new MapCache(root, local, new Uri("https://github.com/GUGU183412/GUGU-ARKToolbox/releases/download/v0.1.8/" + MapManifest.FileName));
+            return new MapCache(root, local, new Uri("https://github.com/GUGU183412/GUGU-ARKToolbox/releases/download/v0.1.9/" + MapManifest.FileName));
         }
 
         internal MapCache(string root, string local, Uri url)

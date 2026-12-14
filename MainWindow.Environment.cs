@@ -55,13 +55,13 @@ namespace GuguToolbox
             _commands = new Dictionary<CheckBox, string>
             {
                 { chkRemoveSomeLight, "r.Lumen.DiffuseIndirect.Allow" },
-                { chkRemoveWaterSurface, "r.Water.SingleLayer" },
-                { chkRemoveUnderwater, "r.VolumetricFog" },
-                { chkRemoveVolumetricCloud, "r.VolumetricCloud" },
-                { chkRemoveWaterReflection, "r.Water.SingleLayer.Reflection" },
                 { chkCloseSomeTreeLight, "r.DistanceFieldShadowing" },
-                { chkRemoveGroundGrass, "grass.Enable" },
-                { chkRemoveFog, "r.fog" }
+                { chkRemoveGroundGrass, "grass.SizeScale" },
+                { chkRemoveVolumetricCloud, "r.VolumetricCloud" },
+                { chkRemoveFog, "r.Fog" },
+                { chkRemoveUnderwater, "r.VolumetricFog" },
+                { chkRemoveWaterSurface, "r.Water.SingleLayer" },
+                { chkRemoveWaterReflection, "r.Water.SingleLayer.Reflection" }
             };
             _presets = new Dictionary<RadioButton, CheckBox[]>
             {
@@ -89,6 +89,7 @@ namespace GuguToolbox
         private void UpdateSelection()
         {
             var selected = new HashSet<CheckBox>(_commands.Keys.Where(box => box.IsChecked == true));
+            foreach (var box in _commands.Keys) box.ToolTip = EffectCommand(box);
             var match = _presets.FirstOrDefault(pair => selected.SetEquals(pair.Value)).Key;
             foreach (var preset in _presets.Keys) preset.IsChecked = preset == match;
             effectCount.Text = $"勾选关闭   {selected.Count} / {_commands.Count}";
@@ -112,23 +113,12 @@ namespace GuguToolbox
         private void SelectAllButton_Click(object sender, RoutedEventArgs e) => SetEffects(_commands.Keys);
         private void ClearAllButton_Click(object sender, RoutedEventArgs e) => SetEffects(new CheckBox[0]);
 
-        private string BuildEffectCommand()
-        {
-            return string.Join("|", _commands.Select(item => item.Value + (item.Key.IsChecked == true ? " 0" : " 1")));
-        }
+        private string EffectCommand(CheckBox box) => _commands[box] + (box.IsChecked == true ? " 0" : " 1");
 
-        private void CopyEffects_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                Clipboard.SetText(BuildEffectCommand());
-                effectStatus.Text = "已复制 8 条指令，可粘贴到游戏控制台。";
-            }
-            catch (System.Runtime.InteropServices.ExternalException)
-            {
-                effectStatus.Text = "剪贴板正忙，请稍后重试。";
-            }
-        }
+        private string BuildEffectCommand() => string.Join("|", _commands.Keys.Select(EffectCommand));
+
+        private async void CopyEffects_Click(object sender, RoutedEventArgs e) =>
+            await ApplyEnvironmentAsync(copyOnly: true);
 
         private async void Preset_Click(object sender, RoutedEventArgs e)
         {
@@ -138,18 +128,26 @@ namespace GuguToolbox
 
         private async void ApplyButton_Click(object sender, RoutedEventArgs e) => await ApplyEnvironmentAsync();
 
-        private async Task ApplyEnvironmentAsync()
+        private async Task ApplyEnvironmentAsync(bool copyOnly = false)
         {
             if (!EnvironmentPanel.IsEnabled) return;
             EnvironmentPanel.IsEnabled = false;
-            effectStatus.Text = "正在发送环境设置…";
+            effectStatus.Text = copyOnly ? "正在复制指令…" : "正在粘贴环境指令…";
             try
             {
-                bool sent = await SendCommandsToArkAsync(BuildEffectCommand());
-                effectStatus.Text = sent ? "指令已发送。" :
-                    "未连接到游戏，已保留勾选。";
+                string commands = BuildEffectCommand();
+                if (copyOnly)
+                {
+                    await CopyCommandsAsync(commands, IntPtr.Zero);
+                    effectStatus.Text = "已复制整行指令，在游戏控制台按 Ctrl+V 后回车。";
+                    return;
+                }
+                bool sent = await SendCommandsToArkAsync(commands);
+                effectStatus.Text = sent ? "已一次发送全部 8 项设置。" :
+                    "未发送完成，请检查游戏窗口，或用「复制指令」手动粘贴。";
             }
-            catch (Exception ex) { effectStatus.Text = "发送失败，" + ex.Message; }
+            catch (TimeoutException ex) { effectStatus.Text = ex.Message; }
+            catch (Exception ex) { effectStatus.Text = (copyOnly ? "复制失败，" : "发送失败，") + ex.Message; }
             finally { EnvironmentPanel.IsEnabled = true; }
         }
     }

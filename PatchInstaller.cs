@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 
 namespace GuguToolbox
 {
@@ -23,6 +24,8 @@ namespace GuguToolbox
         public string ErrorMessage { get; set; }
         public List<PatchPackageEntry> PatchFiles { get; private set; }
         public PatchPackageEntry FontDll { get; set; }
+        public bool HasTranslationGroup => PatchFiles.Any(f => PatchLibrary.Prefixes.Any(prefix =>
+            string.Equals(Path.GetFileNameWithoutExtension(f.FileName) + ".", prefix, StringComparison.OrdinalIgnoreCase)));
     }
 
     public static class PatchPackageAnalyzer
@@ -78,14 +81,18 @@ namespace GuguToolbox
                         groups.Add(stem, group);
                     }
 
-                    if (!group.ContainsKey(extension))
+                    if (group.ContainsKey(extension))
                     {
-                        group.Add(extension, CreateEntry(entry, extension));
+                        result.ErrorMessage = "压缩包内存在重名补丁文件：" + fileName;
+                        return result;
                     }
+                    group.Add(extension, CreateEntry(entry, extension));
                 }
             }
 
             List<string> errors = new List<string>();
+            if (PatchLibrary.Prefixes.All(p => groups.ContainsKey(p.TrimEnd('.'))))
+                errors.Add("压缩包同时含有 _P 和 _1_P 两套汉化，请选择单独的汉化包。");
             foreach (KeyValuePair<string, Dictionary<string, PatchPackageEntry>> item in groups)
             {
                 Dictionary<string, PatchPackageEntry> group = item.Value;
@@ -93,7 +100,7 @@ namespace GuguToolbox
                 bool hasUcas = group.ContainsKey(".ucas");
                 bool hasUtoc = group.ContainsKey(".utoc");
 
-                if (hasUcas || hasUtoc)
+                if (hasUcas || hasUtoc || PatchLibrary.Prefixes.Contains(item.Key + ".", StringComparer.OrdinalIgnoreCase))
                 {
                     List<string> missing = new List<string>();
                     if (!hasPak) missing.Add(".pak");
@@ -186,6 +193,7 @@ namespace GuguToolbox
 
         public List<string> InstalledFiles { get; private set; }
         public List<string> DeletedFiles { get; private set; }
+        public string BackupDirectory { get; internal set; }
     }
 
     public sealed class PatchInstallProgress
@@ -197,16 +205,12 @@ namespace GuguToolbox
 
     public static class PatchPackageInstaller
     {
-        private static readonly string[] TranslationMarkers =
-        {
-            "chinese", "chs", "cht", "cn", "汉化", "中文", "zhcn", "zh-cn", "zh_cn"
-        };
-
         public static PatchInstallationResult Install(
             string zipPath,
             string gamePath,
             PatchPackageAnalysis analysis,
-            Action<PatchInstallProgress> reportProgress = null)
+            Action<PatchInstallProgress> reportProgress = null,
+            PatchVariant expected = null)
         {
             if (analysis == null)
             {
@@ -228,6 +232,16 @@ namespace GuguToolbox
                 throw new DirectoryNotFoundException("ARK 游戏目录不存在。" + Environment.NewLine + gamePath);
             }
 
+            PatchLibrary.RequireGameClosed(gamePath);
+            var parent = Path.Combine(gamePath, "ShooterGame");
+            Directory.CreateDirectory(parent);
+            using (PatchLibrary.LockPatches(parent))
+                return InstallLocked(zipPath, gamePath, analysis, reportProgress, expected);
+        }
+
+        private static PatchInstallationResult InstallLocked(string zipPath, string gamePath,
+            PatchPackageAnalysis analysis, Action<PatchInstallProgress> reportProgress, PatchVariant expected)
+        {
             string temporaryDirectory = Path.Combine(
                 Path.GetTempPath(),
                 "GuguToolboxPatch",
@@ -271,16 +285,29 @@ namespace GuguToolbox
                 string paksFolder = Path.Combine(gamePath, "ShooterGame", "Content", "Paks");
                 string binariesFolder = Path.Combine(gamePath, "ShooterGame", "Binaries", "Win64");
 
+                PatchLibrary.RequireGameClosed(gamePath);
                 if (stagedPatchFiles.Count > 0)
                 {
                     Directory.CreateDirectory(paksFolder);
-                    string rollbackPaksDirectory = Path.Combine(temporaryDirectory, "rollback", "Paks");
-                    var backups = BackupOldPatches(paksFolder, rollbackPaksDirectory, stagedPatchFiles);
-                    foreach (var backup in backups)
+                    if (analysis.HasTranslationGroup)
                     {
-                        File.Delete(backup.Key);
-                        removed.Add(backup.Key, backup.Value);
-                        result.DeletedFiles.Add(Path.GetFileName(backup.Key));
+                        // Only move a GUGU installation explicitly confirmed by the user.
+                        var current = PatchLibrary.Inspect(gamePath, expected == null ? new PatchVariant[0] : new[] { expected });
+                        if (current != expected) throw new IOException("游戏目录已变化，请重新检测。");
+                        PatchLibrary.RequireGameClosed(gamePath);
+                        if (current != null)
+                        {
+                            result.BackupDirectory = PatchLibrary.BackupPath(Path.Combine(gamePath, "ShooterGame"));
+                            Directory.CreateDirectory(result.BackupDirectory);
+                            foreach (var ext in PatchLibrary.Extensions)
+                            {
+                                var file = PatchLibrary.Prefix + ext;
+                                var path = Path.Combine(paksFolder, file);
+                                var backup = Path.Combine(result.BackupDirectory, file);
+                                File.Move(path, backup);
+                                removed.Add(path, backup);
+                            }
+                        }
                     }
 
                     foreach (KeyValuePair<string, string> patchFile in stagedPatchFiles)
@@ -324,6 +351,8 @@ namespace GuguToolbox
                     ReportProgress(reportProgress, completedFiles, totalFiles, "winhttp.dll");
                 }
 
+                if (analysis.HasTranslationGroup)
+                    PatchLibrary.RecordLocal(gamePath, zipPath, stagedPatchFiles);
                 return result;
             }
             catch (Exception failure)
@@ -337,7 +366,7 @@ namespace GuguToolbox
                 }
                 foreach (var original in removed)
                 {
-                    try { File.Copy(original.Value, original.Key, false); }
+                    try { File.Move(original.Value, original.Key); }
                     catch (Exception ex) { errors.Add(ex); }
                 }
                 if (fontInstallStarted)
@@ -349,7 +378,8 @@ namespace GuguToolbox
                 {
                     retainBackup = true;
                     errors.Insert(0, failure);
-                    throw new IOException("回滚未完成，已保留备份目录 " + temporaryDirectory, new AggregateException(errors));
+                    var backups = removed.Values.Select(Path.GetDirectoryName).Distinct().Concat(new[] { temporaryDirectory });
+                    throw new IOException("回滚未完成，请检查备份目录 " + string.Join("、", backups), new AggregateException(errors));
                 }
                 throw;
             }
@@ -388,15 +418,6 @@ namespace GuguToolbox
             }
         }
 
-        private static bool IsPatchFileExtension(string filePath)
-        {
-            string extension = Path.GetExtension(filePath);
-            return extension.Equals(".pak", StringComparison.OrdinalIgnoreCase) ||
-                extension.Equals(".ucas", StringComparison.OrdinalIgnoreCase) ||
-                extension.Equals(".utoc", StringComparison.OrdinalIgnoreCase);
-        }
-
-
         private static void ReportProgress(
             Action<PatchInstallProgress> reportProgress,
             int completedFiles,
@@ -415,32 +436,6 @@ namespace GuguToolbox
                 FileName = fileName
             });
         }
-
-        private static Dictionary<string, string> BackupOldPatches(string paksFolder, string rollbackDirectory,
-            IDictionary<string,string> staged)
-        {
-            Dictionary<string, string> backups = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (string filePath in Directory.GetFiles(paksFolder))
-            {
-                if (!IsPatchFileExtension(filePath))
-                {
-                    continue;
-                }
-
-                if (!IsTranslationPatchStem(Path.GetFileNameWithoutExtension(filePath)) &&
-                    !staged.ContainsKey(Path.GetFileName(filePath)))
-                {
-                    continue;
-                }
-
-                Directory.CreateDirectory(rollbackDirectory);
-                string rollbackPath = Path.Combine(rollbackDirectory, Path.GetFileName(filePath));
-                File.Copy(filePath, rollbackPath, true);
-                backups.Add(filePath, rollbackPath);
-            }
-            return backups;
-        }
-
 
         private static void RestoreFontFile(
             string fontTargetPath,
@@ -466,29 +461,6 @@ namespace GuguToolbox
             {
                 File.Delete(fontBackupPath);
             }
-        }
-
-        private static bool IsTranslationPatchStem(string stem)
-        {
-            if (stem.Equals("ShooterGame-Windows_P", StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-
-            if (!stem.StartsWith("ShooterGame-Windows", StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-
-            foreach (string marker in TranslationMarkers)
-            {
-                if (stem.IndexOf(marker, StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
     }
 }

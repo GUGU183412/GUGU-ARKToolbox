@@ -71,10 +71,10 @@ namespace GuguToolbox.PatchTests
 
         private static void TestReleaseVersionAlignment()
         {
-            AssertSourceContains(ReadSource("MainWindow.xaml"), "V0.1.8", "window version should be 0.1.8");
-            AssertSourceContains(ReadSource("release.ps1"), "$version = \"0.1.8\"", "release script should package 0.1.8");
-            AssertSourceContains(ReadSource(Path.Combine("Properties", "AssemblyInfo.cs")), "AssemblyVersion(\"0.1.8.0\")", "assembly version should be 0.1.8.0");
-            AssertSourceContains(ReadSource("README.md"), "GUGU方舟工具箱V0.1.8", "README should point to the current package");
+            AssertSourceContains(ReadSource("MainWindow.xaml"), "V0.1.9", "window version should be 0.1.9");
+            AssertSourceContains(ReadSource("release.ps1"), "$version = \"0.1.9\"", "release script should package 0.1.9");
+            AssertSourceContains(ReadSource(Path.Combine("Properties", "AssemblyInfo.cs")), "AssemblyVersion(\"0.1.9.0\")", "assembly version should be 0.1.9.0");
+            AssertSourceContains(ReadSource("README.md"), "GUGU方舟工具箱V0.1.9", "README should point to the current package");
         }
 
         private static string ReadSource(string relativePath)

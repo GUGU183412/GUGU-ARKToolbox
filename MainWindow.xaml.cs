@@ -22,7 +22,7 @@ namespace GuguToolbox
     {
         // Windows API imports for sending input to other applications
         [DllImport("user32.dll")]
-        private static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
+        private static extern uint GetClipboardSequenceNumber();
 
         [DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -287,78 +287,69 @@ namespace GuguToolbox
             });
         }
 
+        private static Task<uint> CopyCommandsAsync(string commands, IntPtr target)
+        {
+            return ClipboardAccess.RetryAsync(() =>
+            {
+                if (target != IntPtr.Zero && GetForegroundWindow() != target) return 0u;
+                // Disable the synchronous WinForms retries. ClipboardAccess waits asynchronously.
+                var data = new System.Windows.Forms.DataObject(System.Windows.Forms.DataFormats.UnicodeText, commands);
+                System.Windows.Forms.Clipboard.SetDataObject(data, true, 0, 0);
+                return GetClipboardSequenceNumber();
+            });
+        }
+
         private async Task<bool> SendCommandsToArkAsync(string commands)
         {
-            // Try to find ARK game window
             IntPtr arkWindow = FindArkWindow();
+            if (arkWindow == IntPtr.Zero) return false;
 
-            if (arkWindow == IntPtr.Zero)
+            ShowWindow(arkWindow, SW_RESTORE);
+            SetForegroundWindow(arkWindow);
+            await Task.Delay(200);
+            if (GetForegroundWindow() != arkWindow) return false;
+
+            // Copy before opening the console so a busy clipboard leaves the game untouched.
+            uint sequence = await CopyCommandsAsync(commands, arkWindow);
+            if (sequence == 0 || GetForegroundWindow() != arkWindow) return false;
+            await SendKeyAsync(VK_TILDE);
+            await Task.Delay(150);
+
+            // Never submit another application's clipboard contents if the user copies mid-send.
+            bool ready = await ClipboardAccess.RetryAsync(() =>
+                GetForegroundWindow() == arkWindow && GetClipboardSequenceNumber() == sequence &&
+                Clipboard.GetText() == commands);
+            if (!ready || GetClipboardSequenceNumber() != sequence || GetForegroundWindow() != arkWindow) return false;
+            try { System.Windows.Forms.SendKeys.SendWait("^v"); }
+            catch (ExternalException ex)
             {
-                return false;
+                throw new InvalidOperationException("无法发送 Ctrl+V，指令已复制，请在游戏控制台手动粘贴。", ex);
             }
-
-            try
-            {
-                // Bring ARK window to foreground
-                ShowWindow(arkWindow, SW_RESTORE);
-                SetForegroundWindow(arkWindow);
-                await Task.Delay(200);
-
-                // Open console with ~ key (波浪号键)
-                if (GetForegroundWindow() != arkWindow) return false;
-                await SendKeyAsync(VK_TILDE);
-                await Task.Delay(150);
-
-                // Send the command string
-                if (GetForegroundWindow() != arkWindow) return false;
-                System.Windows.Forms.SendKeys.SendWait(commands);
-                await Task.Delay(150);
-
-                // Press Enter to execute and close console
-                if (GetForegroundWindow() != arkWindow) return false;
-                await SendKeyAsync(VK_RETURN);
-                await Task.Delay(200);
-
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
+            await Task.Delay(150);
+            if (GetClipboardSequenceNumber() != sequence || GetForegroundWindow() != arkWindow) return false;
+            await SendKeyAsync(VK_RETURN);
+            return true;
         }
 
         private IntPtr FindArkWindow()
         {
-            // Try different possible window titles for ARK Ascended
-            string[] possibleTitles = new string[]
+            // A matching window title alone can also belong to a browser or chat.
+            foreach (string name in new[] { "ArkAscended", "ShooterGame" })
             {
-                "ARK: Survival Ascended",
-                "ArkAscended",
-                "ARK Survival Ascended",
-                "ShooterGame"
-            };
-
-            foreach (string title in possibleTitles)
-            {
-                IntPtr hwnd = FindWindow(null, title);
-                if (hwnd != IntPtr.Zero)
+                var processes = Process.GetProcessesByName(name);
+                try
                 {
-                    return hwnd;
+                    foreach (var process in processes)
+                    {
+                        var handle = process.MainWindowHandle;
+                        if (handle != IntPtr.Zero) return handle;
+                    }
+                }
+                finally
+                {
+                    foreach (var process in processes) process.Dispose();
                 }
             }
-
-            // Try to find by process name
-            Process[] processes = Process.GetProcessesByName("ArkAscended");
-            if (processes.Length == 0)
-            {
-                processes = Process.GetProcessesByName("ShooterGame");
-            }
-
-            if (processes.Length > 0 && processes[0].MainWindowHandle != IntPtr.Zero)
-            {
-                return processes[0].MainWindowHandle;
-            }
-
             return IntPtr.Zero;
         }
 
@@ -903,7 +894,7 @@ namespace GuguToolbox
 
         private async void BtnInstall_Click(object sender, RoutedEventArgs e)
         {
-            if (_patchBusy) return;
+            if (_patchBusy || _patchConflict) return;
             if (string.IsNullOrEmpty(_gamePath))
             {
                 MessageBox.Show("请先检测或选择游戏路径！", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -923,6 +914,14 @@ namespace GuguToolbox
                 var package = await Task.Run(() => PatchCatalog.MatchLocalZip(_selectedPatchFile, _known));
                 if (package == null)
                 {
+                    if (_selectedPatchAnalysis.HasTranslationGroup && _installed != null)
+                    {
+                        var prompt = $"安装 {Path.GetFileName(_selectedPatchFile)}？\n\n" +
+                            $"当前的 {_installed.Label()} 将移入 ShooterGame\\GUGU-Backups。\n" +
+                            "本地包使用自带的译文和字体。";
+                        if (MessageBox.Show(this, prompt, "备份并安装本地汉化", MessageBoxButton.YesNo,
+                            MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+                    }
                     await InstallPatchAsync();
                 }
                 else
@@ -945,7 +944,7 @@ namespace GuguToolbox
             {
                 await IdentifyAsync(true);
                 SetPatchBusy(false);
-                if (_patchConflict) txtPatchMessage.Text = Hint();
+                if (_patchConflict && _recoverable?.IsLocal != true) txtPatchMessage.Text = Hint();
             }
         }
 
@@ -1107,7 +1106,7 @@ namespace GuguToolbox
                 if (utocCount > 0) parts.Add($"{utocCount} UTOC");
                 if (analysis.FontDll != null) parts.Add("包含 winhttp.dll，仅安装可信来源");
                 txtInstallStatus.Text = string.Join("  ·  ", parts);
-                btnInstall.IsEnabled = !string.IsNullOrEmpty(_gamePath);
+                btnInstall.IsEnabled = !_patchConflict && !string.IsNullOrEmpty(_gamePath);
                 AnimateDropZone(false, true);
             }
             catch (Exception ex)
@@ -1142,12 +1141,8 @@ namespace GuguToolbox
                 patchFile,
                 gamePath,
                 analysis,
-                update => progress.Report(update)));
-
-            foreach (string fileName in result.DeletedFiles)
-            {
-                txtInstallStatus.Text += $"删除旧补丁：{fileName}\n";
-            }
+                update => progress.Report(update),
+                _installed));
 
             foreach (string fileName in result.InstalledFiles)
             {
@@ -1161,10 +1156,8 @@ namespace GuguToolbox
             txtInstallStatus.Text += $"\n✓ 安装完成！共安装 {result.InstalledCount} 个文件。";
 
             string message = $"汉化补丁安装成功！\n\n共安装 {result.InstalledCount} 个文件。";
-            if (result.DeletedCount > 0)
-            {
-                message += $"\n已清理旧补丁 {result.DeletedCount} 个。";
-            }
+            if (result.BackupDirectory != null)
+                message += "\n旧汉化已备份至\n" + result.BackupDirectory;
             message += "\n请重启游戏以应用补丁。";
 
             MessageBox.Show(message, "安装成功", MessageBoxButton.OK, MessageBoxImage.Information);

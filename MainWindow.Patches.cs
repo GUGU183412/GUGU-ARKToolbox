@@ -15,6 +15,7 @@ namespace GuguToolbox
         private PatchVariant _installed;
         private bool _patchBusy;
         private bool _patchConflict;
+        private PatchLibrary.PatchConflict _recoverable;
         private CancellationTokenSource _fetch;
 
         private void InitializePatches()
@@ -37,6 +38,18 @@ namespace GuguToolbox
         private bool _bindingPatch;
         private string SelectedVersion => (versionPicker.SelectedItem as ComboBoxItem)?.Tag as string;
         private PatchVariant SelectedPatch() => (fontPicker.SelectedItem as ComboBoxItem)?.Tag as PatchVariant;
+
+        private static bool IsUpgrade(PatchVariant next, PatchVariant current) =>
+            current != null && next != null && next.Edition == current.Edition && next.Font == current.Font &&
+            new Version(next.Version) > new Version(current.Version);
+
+        private void SelectCompatibleUpdate(PatchVariant preferred)
+        {
+            var current = _installed ?? preferred;
+            var upgrade = _known.Where(p => IsUpgrade(p, current))
+                .OrderByDescending(p => new Version(p.Version)).FirstOrDefault();
+            BindVersions(upgrade ?? current);
+        }
 
         private void BindVersions(PatchVariant preferred)
         {
@@ -125,7 +138,7 @@ namespace GuguToolbox
             if (!busy)
             {
                 ShowPatchOptions(false);
-                btnInstall.IsEnabled = _selectedPatchAnalysis?.IsValid == true && !string.IsNullOrEmpty(_gamePath);
+                btnInstall.IsEnabled = !_patchConflict && _selectedPatchAnalysis?.IsValid == true && !string.IsNullOrEmpty(_gamePath);
             }
         }
 
@@ -140,8 +153,10 @@ namespace GuguToolbox
             btnChooseDownloads.IsEnabled = _known.Length > 0;
             bool current = package != null && package.Sha256 == _installed?.Sha256;
             btnApplyPatch.IsEnabled = !current && !_patchConflict && !string.IsNullOrEmpty(_gamePath) && package != null;
-            btnRemovePatch.IsEnabled = _installed != null;
-            btnApplyPatch.Content = current ? "已安装" : fontOnly ? (download>0 ? "下载并换字体" : "切换字体") :
+            btnRemovePatch.Content = _recoverable != null ? "恢复官方默认" : "卸载汉化";
+            btnRemovePatch.IsEnabled = _installed != null || _recoverable != null;
+            btnApplyPatch.Content = IsUpgrade(package, _installed) ? "更新至 V" + package.Version :
+                current ? "已安装" : fontOnly ? (download>0 ? "下载并换字体" : "切换字体") :
                 download>0 ? "下载并安装" : _installed == null ? "安装汉化" : "切换并安装";
             txtPatchVersion.Text = package == null ? "缺少版本清单" :
                 $"V{package.Version}   ·   " + (current ? "当前版本" :
@@ -156,7 +171,7 @@ namespace GuguToolbox
             _selectedPatchFile = "";
             _selectedPatchAnalysis = null;
             txtSelectedFile.Text = txtInstallStatus.Text = "";
-            txtDropHint.Text = "选择或拖入 ZIP 文件";
+            txtDropHint.Text = "选择或拖入汉化 ZIP";
             btnInstall.IsEnabled = false;
             localActions.Visibility = installProgressPanel.Visibility = Visibility.Collapsed;
             catalogActions.Visibility = Visibility.Visible;
@@ -166,9 +181,12 @@ namespace GuguToolbox
         private string Hint()
         {
             if (_known.Length == 0) return "点击检查更新以获取版本清单。";
-            if (_patchConflict) return "请先检查上方的文件冲突。";
+            if (_recoverable != null) return "切换汉化前，请退出游戏并点击「恢复官方默认」。";
+            if (_patchConflict) return "请检查游戏目录和文件读取权限。";
             if (string.IsNullOrEmpty(_gamePath)) return "请先选择游戏目录。";
             var selected = SelectedPatch();
+            if (IsUpgrade(selected, _installed))
+                return $"可从 V{_installed.Version} 升级，保留名称显示和字体。";
             if (selected?.Parts != null && selected.Parts.Text.Sha256 == _installed?.Parts?.Text.Sha256 &&
                 selected.Font != _installed.Font)
                 return "退出游戏后切换字体，保留已安装的译文。";
@@ -180,13 +198,27 @@ namespace GuguToolbox
         {
             _installed = null;
             _patchConflict = false;
+            _recoverable = null;
+            txtInstalled.ToolTip = null;
             txtInstalled.Text = "未选择游戏目录";
             if (string.IsNullOrEmpty(_gamePath)) return;
             txtInstalled.Text = "正在核对游戏文件…";
             try
             {
-                _installed = await Task.Run(() => PatchLibrary.Inspect(_gamePath,
-                    PatchCatalog.History(PatchCatalog.Folder,PatchCatalog.Cache)));
+                PatchLibrary.PatchConflict conflict = null;
+                _installed = await Task.Run(() => PatchLibrary.Scan(_gamePath,
+                    PatchCatalog.History(PatchCatalog.Folder,PatchCatalog.Cache), out conflict));
+                if (conflict != null)
+                {
+                    _recoverable = conflict;
+                    _patchConflict = true;
+                    txtInstalled.Text = conflict.IsLocal ? ("已安装本地汉化 " + conflict.LocalVersion).TrimEnd() :
+                        conflict.Mixed ? "检测到 _P 和 _1_P 两组文件，可能发生冲突。请核对后恢复。" :
+                        "检测到未收录或不完整的本地补丁。请核对文件后再恢复。";
+                    txtInstalled.ToolTip = (conflict.LocalSource == null ? "" : conflict.LocalSource + "\n") +
+                        string.Join("\n", conflict.Files);
+                    return;
+                }
                 txtInstalled.Text = _installed == null ? "未安装 GUGU 汉化" :
                     $"已安装  V{_installed.Version}\n" + _installed.EditionLabel + "  ·  " + _installed.FontLabel;
                 if (selectInstalled && _installed != null)
@@ -208,8 +240,9 @@ namespace GuguToolbox
             try
             {
                 _known = await Task.Run(PatchCatalog.LoadOptions);
-                BindVersions(SelectedPatch());
-                await IdentifyAsync(true);
+                var preferred = SelectedPatch();
+                await IdentifyAsync(false);
+                SelectCompatibleUpdate(preferred);
                 txtPatchMessage.Text = Hint();
             }
             catch (Exception ex) { txtPatchMessage.Text = ex.Message; }
@@ -254,9 +287,10 @@ namespace GuguToolbox
                     var latest = await PatchCatalog.CheckAsync(token);
                     int added = latest.Count(p => !_known.Any(k => k.File == p.File && k.Sha256 == p.Sha256));
                     _known = await Task.Run(PatchCatalog.LoadOptions);
-                    BindVersions(package);
                     await IdentifyAsync(false);
-                    txtPatchMessage.Text = added > 0 ? $"发现 {added} 个新补丁，点击「选择下载」查看。" :
+                    SelectCompatibleUpdate(package);
+                    txtPatchMessage.Text = _patchConflict || IsUpgrade(SelectedPatch(), _installed) ? Hint() :
+                        added > 0 ? $"发现 {added} 个新补丁，点击「选择下载」查看。" :
                         $"清单已更新，最新版本 V{_known[0].Version}。";
                     return;
                 }
@@ -301,7 +335,13 @@ namespace GuguToolbox
 
         private async void RemovePatch_Click(object sender, RoutedEventArgs e)
         {
-            if (_patchBusy || _installed == null) return;
+            if (_patchBusy) return;
+            if (_recoverable != null)
+            {
+                await RestoreDefaultsAsync(_recoverable);
+                return;
+            }
+            if (_installed == null) return;
             if (MessageBox.Show(this, "卸载 " + _installed.Label() + "？\n\n仅移除已核对的三个汉化文件，保留其他补丁和 DLL。",
                 "卸载汉化", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             SetPatchBusy(true);
@@ -317,6 +357,39 @@ namespace GuguToolbox
                 await IdentifyAsync(false);
                 SetPatchBusy(false);
             }
+        }
+
+        private async Task RestoreDefaultsAsync(PatchLibrary.PatchConflict conflict)
+        {
+            var prompt = (conflict.IsLocal ? "将本地汉化移到备份目录并恢复官方默认？" :
+                "请确认以下文件都属于要移走的汉化。若有其他补丁，请取消。") +
+                "\n\n将以下文件从 Paks 移到备份目录，其他文件保持不变。\n\n" +
+                string.Join("\n", conflict.Files) + "\n\n备份目录\n" +
+                Path.Combine(conflict.Game, "ShooterGame", "GUGU-Backups");
+            if (MessageBox.Show(this, prompt, "恢复官方默认", MessageBoxButton.YesNo,
+                MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+
+            SetPatchBusy(true);
+            try
+            {
+                txtInstalled.Text = "正在核对并备份同名补丁…";
+                var backup = await Task.Run(() => PatchLibrary.RestoreDefaults(conflict));
+                await IdentifyAsync(false);
+                if (!_patchConflict && _installed == null)
+                {
+                    txtInstalled.Text = "已恢复官方默认，旧文件已备份。";
+                    txtInstalled.ToolTip = backup;
+                    txtPatchMessage.Text = "现在可以安装所选汉化。";
+                }
+                else txtPatchMessage.Text = Hint();
+            }
+            catch (Exception ex)
+            {
+                await IdentifyAsync(false);
+                txtPatchMessage.Text = Hint();
+                MessageBox.Show(this, ex.Message, "恢复失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            finally { SetPatchBusy(false); }
         }
     }
 }

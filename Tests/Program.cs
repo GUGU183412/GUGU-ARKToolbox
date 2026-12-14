@@ -28,6 +28,7 @@ namespace GuguToolbox.PatchTests
             Run("ark terminal theme contract", TestArkTerminalThemeContract);
             Run("ark terminal window composition", TestArkTerminalWindowComposition);
             Run("functional motion contract", TestFunctionalMotionContract);
+            Run("retry clipboard contention without resending keys", TestClipboardRetry);
             Run("release version alignment", TestReleaseVersionAlignment);
             Run("toolbox settings persistence", TestToolboxSettingsPersistence);
             Run("theme default, migration and persistence", TestThemePersistence);
@@ -47,6 +48,11 @@ namespace GuguToolbox.PatchTests
             Run("independent font and text download plan", TestComponentPlans);
             Run("managed patch switch and rollback", TestManagedPatch);
             Run("managed patch tampering and conflicts", TestPatchConflict);
+            Run("restore patch defaults before reinstall", TestRestorePatchDefaults);
+            Run("reject changed files and roll back locked patch", TestRestorePatchSafety);
+            Run("numbered patch conflicts and backup", TestNumberedConflict);
+            Run("do not combine two patch groups", TestMixedZip);
+            Run("backup on local switch and rollback after write failure", TestLocalSwitch);
 
             foreach (string zipPath in args)
             {
@@ -61,6 +67,37 @@ namespace GuguToolbox.PatchTests
 
             Console.WriteLine("RESULT: {0} passed, {1} failed", _passed, _failed);
             return _failed == 0 ? 0 : 1;
+        }
+
+        private static void TestClipboardRetry()
+        {
+            int attempts = 0;
+            var busy = new System.Runtime.InteropServices.COMException("busy", unchecked((int)0x800401D0));
+            var result = ClipboardAccess.RetryAsync(() =>
+            {
+                if (++attempts < 3) throw busy;
+                return "grass.SizeScale 0";
+            }).GetAwaiter().GetResult();
+            AssertTrue(attempts == 3 && result == "grass.SizeScale 0", "transient lock should recover");
+
+            attempts = 0;
+            bool timedOut = false;
+            try { ClipboardAccess.RetryAsync<bool>(() => { attempts++; throw busy; }).GetAwaiter().GetResult(); }
+            catch (TimeoutException) { timedOut = true; }
+            AssertTrue(timedOut && attempts > 1 && attempts <= 12, "permanent lock must stop retrying");
+
+            attempts = 0;
+            bool denied = false;
+            try
+            {
+                ClipboardAccess.RetryAsync<bool>(() =>
+                {
+                    attempts++;
+                    throw new System.ComponentModel.Win32Exception(5);
+                }).GetAwaiter().GetResult();
+            }
+            catch (System.ComponentModel.Win32Exception ex) { denied = ex.NativeErrorCode == 5; }
+            AssertTrue(denied && attempts == 1, "non-clipboard errors must not be retried or called busy");
         }
 
         private static void TestCompleteIoStorePackage()
@@ -128,9 +165,7 @@ namespace GuguToolbox.PatchTests
                 WriteFile(Path.Combine(paksPath, "ShooterGame-Windows-Chinese.pak"), "old");
                 WriteFile(Path.Combine(paksPath, "ShooterGame-Windows-Chinese.ucas"), "old");
                 WriteFile(Path.Combine(paksPath, "ShooterGame-Windows-Chinese.utoc"), "old");
-                WriteFile(Path.Combine(paksPath, "ShooterGame-Windows_P.pak"), "old");
-                WriteFile(Path.Combine(paksPath, "ShooterGame-Windows_P.ucas"), "old");
-                WriteFile(Path.Combine(paksPath, "ShooterGame-Windows_P.utoc"), "old");
+                WriteFile(Path.Combine(paksPath, "ShooterGame-Windows-Sample-Chinese.pak"), "unrelated");
                 WriteFile(Path.Combine(paksPath, "GameOriginal.pak"), "keep");
                 WriteFile(Path.Combine(win64Path, "winhttp.dll"), "original-font");
 
@@ -138,7 +173,10 @@ namespace GuguToolbox.PatchTests
                 PatchInstallationResult result = PatchPackageInstaller.Install(zipPath, gamePath, analysis);
 
                 AssertEqual(4, result.InstalledCount, "three IoStore files and font DLL should install");
-                AssertEqual(6, result.DeletedCount, "recognized old translation files should be removed");
+                AssertEqual(0, result.DeletedCount, "no automatic filename-based cleanup");
+                foreach (var ext in PatchLibrary.Extensions)
+                    AssertFileContent(Path.Combine(paksPath, "ShooterGame-Windows-Chinese." + ext), "old");
+                AssertFileContent(Path.Combine(paksPath, "ShooterGame-Windows-Sample-Chinese.pak"), "unrelated");
                 AssertFileContent(Path.Combine(paksPath, "ShooterGame-Windows_P.pak"), "new-pak");
                 AssertFileContent(Path.Combine(paksPath, "ShooterGame-Windows_P.ucas"), "new-ucas");
                 AssertFileContent(Path.Combine(paksPath, "ShooterGame-Windows_P.utoc"), "new-utoc");
@@ -147,7 +185,7 @@ namespace GuguToolbox.PatchTests
                 AssertFileContent(Path.Combine(paksPath, "GameOriginal.pak"), "keep");
                 AssertFileDoesNotExist(Path.Combine(gamePath, "guide.pdf"));
 
-                PatchPackageInstaller.Install(zipPath, gamePath, analysis);
+                RejectInvalid(() => PatchPackageInstaller.Install(zipPath, gamePath, analysis));
                 AssertFileContent(Path.Combine(win64Path, "winhttp.dll.backup"), "original-font");
             });
         }
@@ -269,7 +307,7 @@ namespace GuguToolbox.PatchTests
 
         private static void TestIncompleteBackup()
         {
-            WithZip(new Dictionary<string,byte[]> { {Prefix+"pak",Bytes("new")} }, zip => {
+            WithZip(new Dictionary<string,byte[]> { {Prefix+"pak",Bytes("new")}, {Prefix+"ucas",Bytes("new")}, {Prefix+"utoc",Bytes("new")} }, zip => {
                 var game=Path.GetDirectoryName(zip);
                 var folder=Path.Combine(game,"ShooterGame","Content","Paks");
                 Directory.CreateDirectory(folder);
@@ -572,6 +610,160 @@ namespace GuguToolbox.PatchTests
             });
         }
 
+        private static void TestRestorePatchDefaults()
+        {
+            WithManagedZip("safe", (zip, package) =>
+            {
+                var game = Path.GetDirectoryName(zip);
+                var known = new[] { package };
+                var folder = Path.Combine(game, "ShooterGame", "Content", "Paks");
+                var original = Path.Combine(folder, "ShooterGame-Windows.pak");
+                var dll = Path.Combine(game, "ShooterGame", "Binaries", "Win64", "winhttp.dll");
+                WriteFile(original, "base");
+                WriteFile(dll, "keep");
+                WriteFile(Path.Combine(folder, Prefix + "pak"), "foreign");
+                PatchLibrary.Scan(game, known, out var partial);
+                AssertTrue(partial != null && partial.Files.Length == 1, "incomplete patch should be recoverable");
+                var backup = PatchLibrary.RestoreDefaults(partial);
+                AssertFileContent(Path.Combine(backup, Prefix + "pak"), "foreign");
+                PatchLibrary.Scan(game, known, out var clean);
+                AssertTrue(clean == null, "no restore action on clean install");
+                PatchLibrary.Change(game, null, package, zip);
+                WriteFile(Path.Combine(folder, Prefix + "pak"), "other");
+                PatchLibrary.Scan(game, known, out var full);
+                AssertTrue(full != null && full.Files.Length == 3, "mismatched group must move together");
+                var second = PatchLibrary.RestoreDefaults(full);
+                AssertFileContent(Path.Combine(backup, Prefix + "pak"), "foreign");
+                AssertFileContent(Path.Combine(second, Prefix + "pak"), "other");
+                AssertFileContent(Path.Combine(second, Prefix + "ucas"), "ucas");
+                AssertFileContent(Path.Combine(second, Prefix + "utoc"), "utoc");
+                AssertTrue(PatchLibrary.Inspect(game, known) == null, "ready for install");
+                PatchLibrary.Change(game, null, package, zip);
+                AssertTrue(PatchLibrary.Scan(game, known, out var installed) == package && installed == null,
+                    "recognized patch should show uninstall only");
+                AssertFileContent(original, "base");
+                AssertFileContent(dll, "keep");
+            });
+        }
+
+        private static void TestRestorePatchSafety()
+        {
+            WithManagedZip("safe", (zip, package) =>
+            {
+                var game = Path.GetDirectoryName(zip);
+                var folder = Path.Combine(game, "ShooterGame", "Content", "Paks");
+                var pak = Path.Combine(folder, Prefix + "pak");
+                var utoc = Path.Combine(folder, Prefix + "utoc");
+                WriteFile(pak, "old");
+                WriteFile(utoc, "locked");
+                PatchLibrary.Scan(game, new[] { package }, out var old);
+                WriteFile(pak, "new");
+                RejectInvalid(() => PatchLibrary.RestoreDefaults(old));
+                AssertFileContent(pak, "new");
+                PatchLibrary.Scan(game, new[] { package }, out var current);
+                bool failed = false;
+                using (File.Open(utoc, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    try { PatchLibrary.RestoreDefaults(current); }
+                    catch (IOException) { failed = true; }
+                }
+                AssertTrue(failed, "locked file should prevent restore");
+                AssertFileContent(pak, "new");
+                AssertFileContent(utoc, "locked");
+            });
+        }
+
+        private const string Numbered = "ShooterGame-Windows_1_P.";
+
+        private static void TestNumberedConflict()
+        {
+            WithManagedZip("safe", (zip, package) =>
+            {
+                var game = Path.GetDirectoryName(zip);
+                var folder = Path.Combine(game, "ShooterGame", "Content", "Paks");
+                var known = new[] { package };
+                WriteFile(Path.Combine(folder, Numbered+"pak"), "residue");
+                WriteFile(Path.Combine(folder, "ShooterGame-Windows_2_P.pak"), "unrelated");
+                PatchLibrary.Scan(game, known, out var partial);
+                AssertTrue(partial != null && partial.Files.Length == 1, "numbered residue must block install");
+                RejectInvalid(() => PatchLibrary.Change(game, null, package, zip));
+                RejectInvalid(() => PatchPackageInstaller.Install(zip, game, PatchPackageAnalyzer.Analyze(zip)));
+                foreach (var ext in PatchLibrary.Extensions)
+                {
+                    WriteFile(Path.Combine(folder, Numbered + ext), "other");
+                    WriteFile(Path.Combine(folder, Prefix + ext), "managed");
+                }
+                RejectInvalid(() => PatchLibrary.RestoreDefaults(partial));
+                PatchLibrary.Scan(game, known, out var mixed);
+                AssertEqual(6, mixed.Files.Length, "both groups must be visible");
+                var backup = PatchLibrary.RestoreDefaults(mixed);
+                foreach (var ext in PatchLibrary.Extensions)
+                {
+                    AssertFileContent(Path.Combine(backup, Numbered+ext), "other");
+                    AssertFileContent(Path.Combine(backup, Prefix+ext), "managed");
+                }
+                AssertFileContent(Path.Combine(folder, "ShooterGame-Windows_2_P.pak"), "unrelated");
+                PatchLibrary.Change(game, null, package, zip);
+                AssertTrue(PatchLibrary.Inspect(game, known) == package, "managed install after recovery");
+            });
+        }
+
+        private static void TestMixedZip()
+        {
+            var files = new Dictionary<string,byte[]>();
+            foreach (var ext in PatchLibrary.Extensions)
+            {
+                files.Add(Numbered + ext, Bytes("a"));
+                files.Add(Prefix + ext, Bytes("b"));
+            }
+            WithZip(files, zip => AssertFalse(PatchPackageAnalyzer.Analyze(zip).IsValid, "mixed archive"));
+            WithZip(new Dictionary<string,byte[]> { {Numbered+"pak",Bytes("partial")} },
+                zip => AssertFalse(PatchPackageAnalyzer.Analyze(zip).IsValid, "missing numbered companions"));
+        }
+
+        private static void TestLocalSwitch()
+        {
+            var files = new Dictionary<string,byte[]>();
+            foreach (var ext in PatchLibrary.Extensions) files.Add(Numbered + ext, Bytes("local-" + ext));
+            WithManagedZip("original", (managed, package) => WithZip(files, local =>
+            {
+                var game = Path.GetDirectoryName(managed);
+                var folder = Path.Combine(game, "ShooterGame", "Content", "Paks");
+                var known = new[] { package };
+                WriteFile(Path.Combine(folder, "ShooterGame-Windows-CN.pak"), "keep");
+                PatchLibrary.Change(game, null, package, managed);
+                var analysis = PatchPackageAnalyzer.Analyze(local);
+                RejectInvalid(() => PatchPackageInstaller.Install(local, game, analysis));
+                bool failed = false;
+                try
+                {
+                    PatchPackageInstaller.Install(local, game, analysis, progress =>
+                    {
+                        if (progress.CompletedFiles == 2) throw new IOException("simulated interruption");
+                    }, package);
+                }
+                catch (IOException) { failed = true; }
+                AssertTrue(failed && PatchLibrary.Inspect(game, known) == package, "restore GUGU after interruption");
+                var result = PatchPackageInstaller.Install(local, game, analysis, expected: package);
+                AssertFileContent(Path.Combine(result.BackupDirectory, Prefix + "pak"), "original");
+                AssertFileContent(Path.Combine(folder, "ShooterGame-Windows-CN.pak"), "keep");
+                PatchLibrary.Scan(game, known, out var installed);
+                AssertTrue(installed != null && !installed.Mixed && !installed.IsYunQ, "unknown group should not be branded");
+                AssertTrue(Path.GetFileName(local) == installed.LocalSource, "remember local file name only");
+                WriteFile(Path.Combine(folder, Numbered + "pak"), "changed");
+                PatchLibrary.Scan(game, known, out var changed);
+                AssertTrue(changed.LocalSource == null, "discard stale package identity");
+                WriteFile(Path.Combine(folder, Numbered + "pak"), "local-pak");
+                foreach (var ext in PatchLibrary.Extensions)
+                {
+                    AssertFileDoesNotExist(Path.Combine(folder, Prefix + ext));
+                    AssertFileContent(Path.Combine(folder, Numbered + ext), "local-" + ext);
+                }
+                PatchLibrary.RestoreDefaults(installed);
+                AssertTrue(PatchLibrary.Inspect(game, known) == null, "only unrelated file stays");
+            }));
+        }
+
         private static void TestRealArchive(string zipPath)
         {
             if (!File.Exists(zipPath))
@@ -603,6 +795,26 @@ namespace GuguToolbox.PatchTests
 
                 if (hasDll) AssertNonEmptyFile(Path.Combine(gamePath, "ShooterGame", "Binaries", "Win64", "winhttp.dll"));
                 AssertFileDoesNotExist(Path.Combine(gamePath, "教程详细使用说明文档.pdf"));
+                if (Path.GetFileName(zipPath).StartsWith("V10.3-"))
+                {
+                    PatchLibrary.Scan(gamePath, new PatchVariant[0], out var local);
+                    AssertTrue(Path.GetFileName(zipPath) == local.LocalSource, "local ZIP name");
+                    AssertTrue("V10.3" == local.LocalVersion, "version from local ZIP");
+                    PatchLibrary.RestoreDefaults(local);
+                    AssertTrue(PatchLibrary.Inspect(gamePath, new PatchVariant[0]) == null, "restore local ZIP");
+                }
+                if (Path.GetFileName(zipPath).IndexOf("YunQ", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                    !Path.GetFileName(zipPath).StartsWith("GUGU-"))
+                {
+                    PatchLibrary.Scan(gamePath, new PatchVariant[0], out var external);
+                    AssertTrue(external != null && external.IsYunQ, "YunQ full hash match");
+                    var backup = PatchLibrary.RestoreDefaults(external);
+                    foreach (var file in external.Files)
+                    {
+                        AssertNonEmptyFile(Path.Combine(backup, file));
+                        AssertFileDoesNotExist(Path.Combine(paksPath, file));
+                    }
+                }
                 foreach (var package in PatchCatalog.Parse(ReadSource(Path.Combine("Patches", "catalog.json"))))
                 {
                     if (package.File != Path.GetFileName(zipPath)) continue;
