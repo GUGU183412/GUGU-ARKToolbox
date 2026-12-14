@@ -22,14 +22,28 @@
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Core" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Web.Extensions" />
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.IO.Compression.FileSystem" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="MarkerTests.cs" />
+    <Compile Include="ResourceMapTests.cs" />
+    <Compile Include="PatchPartsTests.cs" />
+    <Compile Include="..\Maps\MapCache.cs"><Link>MapCache.cs</Link></Compile>
+    <Compile Include="..\Maps\MapManifest.cs"><Link>MapManifest.cs</Link></Compile>
+    <Compile Include="..\MarkerStore.cs"><Link>MarkerStore.cs</Link></Compile>
+    <Compile Include="..\PatchCatalog.cs"><Link>PatchCatalog.cs</Link></Compile>
+    <Compile Include="..\PatchLibrary.cs"><Link>PatchLibrary.cs</Link></Compile>
+    <Compile Include="..\PatchParts.cs"><Link>PatchParts.cs</Link></Compile>
     <Compile Include="UiContractTests.cs" />
     <Compile Include="..\PatchInstaller.cs">
       <Link>PatchInstaller.cs</Link>
+    </Compile>
+    <Compile Include="..\ToolboxSettings.cs">
+      <Link>ToolboxSettings.cs</Link>
     </Compile>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

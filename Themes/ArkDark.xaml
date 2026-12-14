@@ -1,0 +1,28 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="ArkBackgroundBrush" Color="#101215"/>
+    <SolidColorBrush x:Key="ArkSurfaceBrush" Color="#14171A"/>
+    <SolidColorBrush x:Key="ArkSurfaceMutedBrush" Color="#20252A"/>
+    <SolidColorBrush x:Key="ArkSurfaceRaisedBrush" Color="#1A1E22"/>
+    <SolidColorBrush x:Key="ArkSurfaceHoverBrush" Color="#2A3238"/>
+    <SolidColorBrush x:Key="ArkTextPrimaryBrush" Color="#F4F6F8"/>
+    <SolidColorBrush x:Key="ArkTextSecondaryBrush" Color="#BEC8D0"/>
+    <SolidColorBrush x:Key="ArkTextMutedBrush" Color="#A0AFBB"/>
+    <SolidColorBrush x:Key="ArkBorderBrush" Color="#343C42"/>
+    <SolidColorBrush x:Key="ArkBorderStrongBrush" Color="#768894"/>
+    <SolidColorBrush x:Key="ArkAccentBrush" Color="#56D9AC"/>
+    <SolidColorBrush x:Key="ArkAccentHoverBrush" Color="#7AE6C0"/>
+    <SolidColorBrush x:Key="ArkAccentPressedBrush" Color="#39C498"/>
+    <SolidColorBrush x:Key="ArkAccentTextBrush" Color="#09291F"/>
+    <SolidColorBrush x:Key="ArkSelectionBrush" Color="#14332C"/>
+    <SolidColorBrush x:Key="ArkSelectedTextBrush" Color="#7CE9C3"/>
+    <SolidColorBrush x:Key="ArkSelectionBorderBrush" Color="#329E7B"/>
+    <SolidColorBrush x:Key="ArkSuccessBrush" Color="#6DE3B5"/>
+    <SolidColorBrush x:Key="ArkStatusOnlineBrush" Color="#4ADE80"/>
+    <SolidColorBrush x:Key="ArkDangerBrush" Color="#FF9999"/>
+    <SolidColorBrush x:Key="ArkDangerSurfaceBrush" Color="#351C20"/>
+    <SolidColorBrush x:Key="ArkDangerBorderBrush" Color="#74373F"/>
+    <SolidColorBrush x:Key="ArkDangerLabelBrush" Color="#FFACB2"/>
+    <SolidColorBrush x:Key="ArkInfoBrush" Color="#D2DCE5"/>
+    <SolidColorBrush x:Key="ArkDisabledBrush" Color="#2B3238"/>
+</ResourceDictionary>

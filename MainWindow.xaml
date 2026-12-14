@@ -8,1370 +8,704 @@
         MinHeight="620"
         MinWidth="780"
         Background="Transparent"
+        Foreground="{DynamicResource ArkTextPrimaryBrush}"
         WindowStyle="None"
         AllowsTransparency="True"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
-        FontFamily="Microsoft YaHei UI"
+        FontFamily="Segoe UI, Microsoft YaHei UI"
         TextOptions.TextFormattingMode="Display"
         SnapsToDevicePixels="True">
     <Window.Resources>
         <Storyboard x:Key="WindowEntranceStoryboard">
             <DoubleAnimation Storyboard.TargetName="Shell"
                              Storyboard.TargetProperty="Opacity"
-                             From="0" To="1" Duration="0:0:0.24">
+                             From="0" To="1" Duration="0:0:0.20">
                 <DoubleAnimation.EasingFunction>
                     <CubicEase EasingMode="EaseOut"/>
                 </DoubleAnimation.EasingFunction>
             </DoubleAnimation>
             <DoubleAnimation Storyboard.TargetName="ShellTranslate"
                              Storyboard.TargetProperty="Y"
-                             From="12" To="0" Duration="0:0:0.24">
+                             From="2" To="0" Duration="0:0:0.20">
                 <DoubleAnimation.EasingFunction>
                     <CubicEase EasingMode="EaseOut"/>
                 </DoubleAnimation.EasingFunction>
             </DoubleAnimation>
         </Storyboard>
 
-        <Style x:Key="ModernCheckBox" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="Margin" Value="6,8"/>
+        <Style x:Key="PageHeading" TargetType="TextBlock" BasedOn="{StaticResource ArkSectionTitle}">
+            <Setter Property="Margin" Value="0,0,0,10"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
+        <Style x:Key="ActionFooter" TargetType="Border">
+            <Setter Property="Margin" Value="0,16,0,0"/>
+            <Setter Property="Padding" Value="0,14,0,0"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ArkBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="0,1,0,0"/>
+        </Style>
+        <Style x:Key="FeedbackText" TargetType="TextBlock" BasedOn="{StaticResource ArkMutedText}">
+            <Setter Property="Margin" Value="0,3,0,0"/>
+            <Style.Triggers>
+                <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="FooterSummary" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource ArkSelectedTextBrush}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
 
-        <Style x:Key="ModernButton" TargetType="Button" BasedOn="{StaticResource ArkSecondaryButton}">
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="Padding" Value="20,9"/>
+        <Style x:Key="EffectOption" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <DockPanel LastChildFill="True">
+                            <TextBlock Text="{Binding}" VerticalAlignment="Center" Width="140" FontWeight="Medium"/>
+                            <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=CheckBox}}"
+                                       VerticalAlignment="Center" Style="{StaticResource ArkMutedText}"/>
+                        </DockPanel>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ChoiceTile" TargetType="RadioButton">
+            <Setter Property="Margin" Value="0,4"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource ArkFocusVisualStyle}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ArkTextPrimaryBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Surface" BorderThickness="1" CornerRadius="8" Padding="14,0"
+                                Background="{DynamicResource ArkSurfaceRaisedBrush}" BorderBrush="{DynamicResource ArkBorderBrush}">
+                            <Grid VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="34"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="16"/>
+                                </Grid.ColumnDefinitions>
+                                <Path Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                      Stroke="{TemplateBinding Foreground}" StrokeThickness="1.65" Width="20" Height="20"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                      HorizontalAlignment="Left" VerticalAlignment="Center" Stretch="Uniform"/>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{TemplateBinding Content}" TextTrimming="CharacterEllipsis" FontSize="13.5" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding Path=(AutomationProperties.HelpText), RelativeSource={RelativeSource TemplatedParent}}"
+                                               Margin="0,3,0,0" FontSize="11.5" Foreground="{DynamicResource ArkTextSecondaryBrush}"/>
+                                </StackPanel>
+                                <Path x:Name="SelectedMark" Grid.Column="2" Data="M1,7 L5,11 13,3" StrokeThickness="2"
+                                      Stroke="{DynamicResource ArkSelectedTextBrush}" Visibility="Collapsed"
+                                      VerticalAlignment="Center" StrokeLineJoin="Round"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource ArkSurfaceHoverBrush}"/>
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource ArkBorderStrongBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource ArkSelectionBrush}"/>
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource ArkSelectionBorderBrush}"/>
+                                <Setter TargetName="SelectedMark" Property="Visibility" Value="Visible"/>
+                                <Setter Property="Foreground" Value="{DynamicResource ArkSelectedTextBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource ArkAccentBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.7"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Window.Resources>
 
-    <Border Background="Transparent" CornerRadius="14" Margin="14">
-        <Border.Effect>
-            <DropShadowEffect Color="#000000" Direction="270" ShadowDepth="8" BlurRadius="30" Opacity="0.55"/>
-        </Border.Effect>
-
-        <Border x:Name="Shell" Background="{StaticResource ArkBackgroundBrush}"
-                BorderBrush="{StaticResource ArkBorderStrongBrush}" BorderThickness="1"
-                CornerRadius="14" ClipToBounds="True" Opacity="1" RenderTransformOrigin="0.5,0.5">
-            <Border.RenderTransform>
-                <TranslateTransform x:Name="ShellTranslate"/>
-            </Border.RenderTransform>
-            <Grid Background="{StaticResource ArkGridBrush}">
+    <Grid x:Name="Shell" Margin="14">
+        <Grid.RenderTransform>
+            <TranslateTransform x:Name="ShellTranslate"/>
+        </Grid.RenderTransform>
+        <!-- 只给底层圆角轮廓加阴影，保留前景文字的原生渲染。 -->
+        <Border x:Name="WindowShadow" Background="Black" CornerRadius="11" Margin="1"
+                IsHitTestVisible="False">
+            <Border.Effect>
+                <DropShadowEffect Color="#334155" Direction="270" ShadowDepth="2" BlurRadius="10" Opacity="0.24"/>
+            </Border.Effect>
+        </Border>
+        <Border Background="{DynamicResource ArkBackgroundBrush}"
+                BorderBrush="{DynamicResource ArkBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="12">
+            <Grid>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="78"/>
+                    <RowDefinition Height="62"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Background="{StaticResource ArkHeaderBrush}"
-                      MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
+                <!-- 标题栏 -->
+                <Border Grid.Row="0"
+                        Background="Transparent"
+                        BorderBrush="{DynamicResource ArkBorderBrush}"
+                        BorderThickness="0,0,0,1"
+                        MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                    <Grid Margin="20,0,14,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
 
-                    <Border Width="46" Height="46" Margin="24,0,14,0" VerticalAlignment="Center"
-                            Background="#1FDFAE52" BorderBrush="#55DFAE52" BorderThickness="1" CornerRadius="10">
-                        <Image Source="icon.png" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality"/>
-                    </Border>
+                        <Border Width="32" Height="32" VerticalAlignment="Center" Margin="0,0,12,0"
+                                Background="{DynamicResource ArkSurfaceMutedBrush}"
+                                BorderBrush="{DynamicResource ArkBorderBrush}"
+                                BorderThickness="1" CornerRadius="7">
+                            <Image Source="icon.png" Width="20" Height="20" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        </Border>
 
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="GUGU / ARK SURVIVAL SYSTEMS" FontSize="10" FontWeight="SemiBold"
-                                   Foreground="{StaticResource ArkAccentBrush}"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                            <TextBlock Text="方舟生存终端" FontSize="22" FontWeight="SemiBold"/>
-                            <TextBlock Text="  GUGU方舟工具箱" Margin="9,7,0,0" FontSize="12"
-                                       Foreground="{StaticResource ArkTextSecondaryBrush}"/>
+                        <TextBlock Grid.Column="1" Text="GUGU方舟工具箱" FontSize="15" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Foreground="{DynamicResource ArkTextPrimaryBrush}"/>
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                            <Border Style="{StaticResource ArkStatusChip}" Margin="0,0,6,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="6" Height="6" Fill="{DynamicResource ArkStatusOnlineBrush}" Margin="0,0,6,0"/>
+                                    <TextBlock Text="就绪" FontSize="11" Foreground="{DynamicResource ArkTextSecondaryBrush}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource ArkStatusChip}">
+                                <TextBlock FontSize="11" Foreground="{DynamicResource ArkTextSecondaryBrush}">
+                                    <Run Text="F10" Foreground="{DynamicResource ArkTextPrimaryBrush}" FontWeight="SemiBold"/>
+                                    <Run Text=" 显隐 · V0.1.8"/>
+                                </TextBlock>
+                            </Border>
                         </StackPanel>
-                    </StackPanel>
 
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
-                        <Border Style="{StaticResource ArkStatusChip}" Margin="0,0,8,0">
-                            <StackPanel Orientation="Horizontal">
-                                <Ellipse Width="7" Height="7" Fill="{StaticResource ArkSuccessBrush}" Margin="0,0,7,0"/>
-                                <TextBlock Text="SYSTEM READY" FontSize="10" FontWeight="SemiBold"
-                                           Foreground="{StaticResource ArkSuccessBrush}"/>
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource ArkStatusChip}">
-                            <TextBlock FontSize="10" Foreground="{StaticResource ArkTextSecondaryBrush}">
-                                <Run Text="F10" Foreground="{StaticResource ArkAccentBrush}" FontWeight="Bold"/>
-                                <Run Text="  快速唤醒  ·  V0.1.7"/>
-                            </TextBlock>
-                        </Border>
-                    </StackPanel>
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="themeToggle" Click="ThemeToggle_Click" Style="{StaticResource ArkGhostButton}"
+                                    Padding="8,3" Margin="0,0,8,0" ToolTip="切换深浅主题">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path x:Name="themeGlyph" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.5" Stretch="Uniform" Width="15" Height="15" Margin="0,0,6,0"
+                                          StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="themeLabel" FontSize="12" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Content="—" Style="{StaticResource ArkIconButton}" Click="MinimizeButton_Click"
+                                    ToolTip="最小化" Margin="0,0,2,0"/>
+                            <Button Content="×" Style="{StaticResource ArkIconButton}" Click="CloseButton_Click"
+                                    ToolTip="退出工具箱"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
 
-                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0">
-                        <Button Content="—" Style="{StaticResource ArkIconButton}" Click="MinimizeButton_Click"
-                                ToolTip="最小化" Margin="0,0,4,0"/>
-                        <Button Content="×" Style="{StaticResource ArkIconButton}" Click="CloseButton_Click"
-                                ToolTip="退出工具箱" Foreground="{StaticResource ArkDangerBrush}"/>
-                    </StackPanel>
-                </Grid>
-
-                <!-- TabControl Content Area -->
-                <TabControl x:Name="MainTabs" Grid.Row="1" Margin="24,0,24,24"
+                <!-- 主内容区 -->
+                <TabControl x:Name="MainTabs" Grid.Row="1" Margin="20,16,20,20"
                             SelectionChanged="MainTabs_SelectionChanged">
-                    <!-- Tab 1: Environment Effects -->
+
+                    <!-- Tab 1: 环境设置 -->
                     <controls:RoundedTabItem Header="环境设置">
-                        <Grid Margin="20">
+                        <Grid x:Name="EnvironmentPanel" Margin="22,16,22,18">
                             <Grid.RowDefinitions>
+                                <RowDefinition Height="44"/>
                                 <RowDefinition Height="*"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
-
-                            <StackPanel Grid.Row="0">
-                                <!-- Instructions -->
-                                <TextBlock Text="设置说明："
-                                   Foreground="{StaticResource ArkTextPrimaryBrush}"
-                                   FontSize="16"
-                                   FontWeight="Bold"
-                                   Margin="0,0,0,8" Height="22"/>
-                                <TextBlock Text="1. 在需要关闭的效果上面打上勾点使用"
-                                   Foreground="{StaticResource ArkTextSecondaryBrush}"
-                                   FontSize="12"
-                                   Margin="0,0,0,5"/>
-                                <TextBlock Foreground="{StaticResource ArkTextSecondaryBrush}"
-                                   FontSize="12"
-                                   Margin="0,0,0,15">
-                                    <Run Text="2. 按 "/>
-                                    <Run Text="F10" FontWeight="Bold" Foreground="{StaticResource ArkAccentBrush}"/>
-                                    <Run Text=" 键可快速打开此工具"/>
-                                </TextBlock>
-                                <Border Style="{StaticResource ArkCard}">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition/>
-                                            <ColumnDefinition/>
-                                        </Grid.ColumnDefinitions>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                            <RowDefinition Height="Auto"/>
-                                        </Grid.RowDefinitions>
-
-                                        <!-- Left Column -->
-                                        <CheckBox x:Name="chkRemoveSomeLight"
-                                          Content="去除一些光影" Grid.Column="0"
-                                          Style="{StaticResource ModernCheckBox}"
-                                          IsChecked="True" Margin="5,8,5,8" Foreground="{StaticResource ArkTextPrimaryBrush}"/>
-
-                                        <CheckBox x:Name="chkRemoveUnderwater"
-                                          Content="去除水下黑暗"
-                                          Grid.Row="1" Grid.Column="0"
-                                          Style="{StaticResource ModernCheckBox}"
-                                          IsChecked="True" Margin="5,8,5,8" Foreground="{StaticResource ArkTextPrimaryBrush}"/>
-
-                                        <CheckBox x:Name="chkRemoveWaterReflection"
-                                          Content="去除水面反光"
-                                          Grid.Row="2" Grid.Column="0"
-                                          Style="{StaticResource ModernCheckBox}"
-                                          IsChecked="True" Margin="5,8,5,8" Foreground="{StaticResource ArkTextPrimaryBrush}" Height="16"/>
-
-                                        <CheckBox x:Name="chkCloseSomeTreeLight"
-                                          Content="关闭一些树林光效"
-                                          Grid.Row="3" Grid.Column="0"
-                                          Style="{StaticResource ModernCheckBox}"
-                                          IsChecked="True" Margin="5,8,5,8" Foreground="{StaticResource ArkTextPrimaryBrush}"/>
-
-                                        <CheckBox x:Name="chkRemoveGroundGrass"
-                                          Content="去除地面一些杂草和小石头"
-                                          Grid.Row="4" Grid.Column="0"
-                                          Style="{StaticResource ModernCheckBox}"
-                                          IsChecked="True" Margin="5,8,5,8" Foreground="{StaticResource ArkTextPrimaryBrush}"/>
-
-                                        <!-- Right Column -->
-                                        <CheckBox x:Name="chkRemoveWaterSurface"
-                                          Content="除水表面" Grid.Column="1"
-                                          Style="{StaticResource ModernCheckBox}"
-                                          IsChecked="True" Margin="15,8,5,8" Foreground="{StaticResource ArkTextPrimaryBrush}"/>
-
-                                        <CheckBox x:Name="chkRemoveVolumetricCloud"
-                                          Content="去除云层"
-                                          Grid.Row="1" Grid.Column="1"
-                                          Style="{StaticResource ModernCheckBox}"
-                                          IsChecked="True" Margin="15,8,5,8" Foreground="{StaticResource ArkTextPrimaryBrush}"/>
-
-                                        <CheckBox x:Name="chkRemoveFog"
-                                          Content="去除雾气"
-                                          Grid.Row="2" Grid.Column="1"
-                                          Style="{StaticResource ModernCheckBox}"
-                                          IsChecked="True" Margin="15,8,5,8" Foreground="{StaticResource ArkTextPrimaryBrush}"/>
-                                    </Grid>
-                                </Border>
-
-                                <!-- Checkboxes Grid with Background -->
-                            </StackPanel>
-
-                            <!-- Bottom Buttons -->
-                            <Grid Grid.Row="1" Margin="0,10,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-
-                                <!-- Select All Button -->
-                                <Button Grid.Column="0"
-                                        Content="全选"
-                                        Width="60"
-                                        Height="32"
-                                        Background="{StaticResource ArkAccentBrush}"
-                                        Foreground="White"
-                                        FontSize="13"
-                                        BorderThickness="0"
-                                        Cursor="Hand"
-                                        Click="SelectAllButton_Click"
-                                        Margin="0,20,10,0">
-                                    <Button.Style>
-                                        <Style TargetType="Button">
-                                            <Setter Property="Template">
-                                                <Setter.Value>
-                                                    <ControlTemplate TargetType="Button">
-                                                        <Border Background="{TemplateBinding Background}"
-                                                                CornerRadius="3"
-                                                                Padding="10,6">
-                                                            <ContentPresenter HorizontalAlignment="Center"
-                                                                            VerticalAlignment="Center"/>
-                                                        </Border>
-                                                    </ControlTemplate>
-                                                </Setter.Value>
-                                            </Setter>
-                                            <Style.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter Property="Background" Value="{DynamicResource ArkAccentHoverBrush}"/>
-                                                </Trigger>
-                                                <Trigger Property="IsPressed" Value="True">
-                                                    <Setter Property="Background" Value="{DynamicResource ArkAccentPressedBrush}"/>
-                                                </Trigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
-
-                                <!-- Clear All Button -->
-                                <Button Grid.Column="1"
-                                        Content="清空"
-                                        Width="60"
-                                        Height="32"
-                                        Background="{StaticResource ArkSurfaceHoverBrush}"
-                                        Foreground="White"
-                                        FontSize="13"
-                                        BorderThickness="0"
-                                        Cursor="Hand"
-                                        Click="ClearAllButton_Click" Margin="0,20,0,0">
-                                    <Button.Style>
-                                        <Style TargetType="Button">
-                                            <Setter Property="Template">
-                                                <Setter.Value>
-                                                    <ControlTemplate TargetType="Button">
-                                                        <Border Background="{TemplateBinding Background}"
-                                                                CornerRadius="3"
-                                                                Padding="10,6">
-                                                            <ContentPresenter HorizontalAlignment="Center"
-                                                                            VerticalAlignment="Center"/>
-                                                        </Border>
-                                                    </ControlTemplate>
-                                                </Setter.Value>
-                                            </Setter>
-                                            <Style.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter Property="Background" Value="{DynamicResource ArkSurfaceHoverBrush}"/>
-                                                </Trigger>
-                                                <Trigger Property="IsPressed" Value="True">
-                                                    <Setter Property="Background" Value="{DynamicResource ArkBorderStrongBrush}"/>
-                                                </Trigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
-
-                                <!-- Apply Button -->
-                                <Button Grid.Column="3"
-                                        Content="使用"
-                                        Width="80"
-                                        Height="32"
-                                        Background="{StaticResource ArkAccentBrush}"
-                                        Foreground="White"
-                                        FontSize="14"
-                                        BorderThickness="0"
-                                        Cursor="Hand"
-                                        Click="ApplyButton_Click" Margin="0,20,0,0" BorderBrush="Black">
-                                    <Button.Style>
-                                        <Style TargetType="Button">
-                                            <Setter Property="Template">
-                                                <Setter.Value>
-                                                    <ControlTemplate TargetType="Button">
-                                                        <Border Background="{TemplateBinding Background}"
-                                                                CornerRadius="3"
-                                                                Padding="10,6">
-                                                            <ContentPresenter HorizontalAlignment="Center"
-                                                                            VerticalAlignment="Center"/>
-                                                        </Border>
-                                                    </ControlTemplate>
-                                                </Setter.Value>
-                                            </Setter>
-                                            <Style.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter Property="Background" Value="{DynamicResource ArkAccentHoverBrush}"/>
-                                                </Trigger>
-                                                <Trigger Property="IsPressed" Value="True">
-                                                    <Setter Property="Background" Value="{DynamicResource ArkAccentPressedBrush}"/>
-                                                </Trigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
-                            </Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="0.36*"/>
+                                <ColumnDefinition Width="24"/>
+                                <ColumnDefinition Width="0.64*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="一键优化" Style="{StaticResource PageHeading}" ToolTip="游戏运行时，点击方案立即应用"/>
+                            <UniformGrid Grid.Row="1" Columns="1" Rows="4" Margin="0,-4">
+                                <RadioButton x:Name="balancedPreset" GroupName="EnvironmentPresets" Style="{StaticResource ChoiceTile}"
+                                             Content="均衡优化" AutomationProperties.HelpText="保留光照和水面细节"
+                                             Tag="M3,6 H7 M11,6 H21 M3,18 H13 M17,18 H21 M9,3 A3,3 0 1 1 8.99,3 M15,15 A3,3 0 1 1 14.99,15"
+                                             Click="Preset_Click"/>
+                                <RadioButton x:Name="performancePreset" GroupName="EnvironmentPresets" Style="{StaticResource ChoiceTile}"
+                                             Content="流畅优先" AutomationProperties.HelpText="关闭全部八项环境效果"
+                                             Tag="M13,2 L4,14 11,14 10,22 20,9 13,9 Z" Click="Preset_Click"/>
+                                <RadioButton x:Name="clearPreset" GroupName="EnvironmentPresets" Style="{StaticResource ChoiceTile}"
+                                             Content="清晰视野" AutomationProperties.HelpText="减少云雾与地表遮挡"
+                                             Tag="M2,12 Q12,-2 22,12 Q12,26 2,12 Z M15,12 A3,3 0 1 1 14.99,11.9" Click="Preset_Click"/>
+                                <RadioButton x:Name="waterPreset" GroupName="EnvironmentPresets" Style="{StaticResource ChoiceTile}"
+                                             Content="水下探索" AutomationProperties.HelpText="关闭水面、反射与体积雾"
+                                             Tag="M2,6 Q5,3 8,6 T14,6 T20,6 M2,12 Q5,9 8,12 T14,12 T20,12 M2,18 Q5,15 8,18 T14,18 T20,18"
+                                             Click="Preset_Click"/>
+                            </UniformGrid>
+                            <DockPanel Grid.Column="2" Margin="0,0,0,10">
+                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                    <Button Content="全选" Style="{StaticResource ArkGhostButton}" Padding="10,4" Click="SelectAllButton_Click"/>
+                                    <Border Height="14" Width="1" Background="{DynamicResource ArkBorderBrush}"/>
+                                    <Button Content="清空" Style="{StaticResource ArkGhostButton}" Padding="10,4" Click="ClearAllButton_Click"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="效果微调" Style="{StaticResource ArkSectionTitle}"/>
+                                    <TextBlock x:Name="effectCount" Style="{StaticResource ArkMutedText}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource ArkCard}" Padding="16,6">
+                                <Grid>
+                                    <UniformGrid Columns="1" Rows="8">
+                                        <CheckBox x:Name="chkRemoveSomeLight" Content="全局间接光照" Tag="减少场景中的反弹光" Style="{StaticResource EffectOption}"/>
+                                        <CheckBox x:Name="chkCloseSomeTreeLight" Content="远景阴影" Tag="减少远处树木和物体投影" Style="{StaticResource EffectOption}"/>
+                                        <CheckBox x:Name="chkRemoveGroundGrass" Content="地表杂草与碎石" Tag="减少地面植被遮挡" Style="{StaticResource EffectOption}"/>
+                                        <CheckBox x:Name="chkRemoveVolumetricCloud" Content="体积云" Tag="移除天空中的立体云层" Style="{StaticResource EffectOption}"/>
+                                        <CheckBox x:Name="chkRemoveFog" Content="环境雾" Tag="减轻远处的雾气遮挡" Style="{StaticResource EffectOption}"/>
+                                        <CheckBox x:Name="chkRemoveUnderwater" Content="体积雾" Tag="减少水下与陆地雾效" Style="{StaticResource EffectOption}"/>
+                                        <CheckBox x:Name="chkRemoveWaterSurface" Content="水面渲染" Tag="隐藏水面材质" Style="{StaticResource EffectOption}"/>
+                                        <CheckBox x:Name="chkRemoveWaterReflection" Content="水面反射" Tag="移除水面倒影" Style="{StaticResource EffectOption}"/>
+                                    </UniformGrid>
+                                    <Border Height="1" Background="{DynamicResource ArkBorderBrush}" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource ActionFooter}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" x:Name="applyEnvironment" Content="应用设置"
+                                            Style="{StaticResource ArkPrimaryButton}" MinWidth="112" Height="38" Click="ApplyButton_Click"/>
+                                    <Button DockPanel.Dock="Right" Content="复制指令" Margin="0,0,10,0" Height="38"
+                                            Style="{StaticResource ArkSecondaryButton}" Click="CopyEffects_Click"/>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock x:Name="effectSummary" Style="{StaticResource FooterSummary}"/>
+                                        <TextBlock x:Name="effectStatus" Style="{StaticResource FeedbackText}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
                         </Grid>
                     </controls:RoundedTabItem>
 
-                    <!-- Tab 2: Auto Clicker -->
                     <controls:RoundedTabItem Header="连点器">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <StackPanel Margin="20">
-                                <!-- Instructions -->
-                                <TextBlock Text="连点器设置"
-                                   Foreground="{StaticResource ArkTextPrimaryBrush}"
-                                   FontSize="16"
-                                   FontWeight="Bold"
-                                   Margin="0,0,0,10"/>
-
-                                <!-- Key Settings -->
-                                <GroupBox Header="按键设置" Margin="0,0,0,10" Padding="10">
-                                    <StackPanel>
-                                            <TextBlock Text="选择连点按键类型：" Foreground="{StaticResource ArkTextPrimaryBrush}" Margin="0,0,0,8"/>
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                            <RadioButton x:Name="rbKeyboard" Content="键盘按键"
-                                                       GroupName="KeyType" IsChecked="True"
-                                                       Foreground="{StaticResource ArkTextPrimaryBrush}" Margin="0,0,30,0"/>
-                                            <RadioButton x:Name="rbMouse" Content="鼠标按键"
-                                                       GroupName="KeyType"
-                                                       Foreground="{StaticResource ArkTextPrimaryBrush}"/>
-                                        </StackPanel>
-
-                                        <StackPanel x:Name="pnlKeyboard" Margin="0,5,0,0">
-                                            <TextBlock Text="键盘按键：" Foreground="{StaticResource ArkTextPrimaryBrush}" Margin="0,0,0,5"/>
-                                            <Border CornerRadius="5"
-                                                  BorderBrush="{StaticResource ArkBorderBrush}"
-                                                  BorderThickness="1"
-                                                  Background="{StaticResource ArkBackgroundBrush}">
-                                                <TextBox x:Name="txtKey" Height="30" MaxLength="1"
-                                                       FontSize="14" Padding="5"
-                                                       BorderThickness="0"
-                                                       Background="Transparent"
-                                                       PreviewKeyDown="TxtKey_PreviewKeyDown"/>
-                                            </Border>
-                                        </StackPanel>
-
-                                        <StackPanel x:Name="pnlMouse" Margin="0,5,0,0" Visibility="Collapsed">
-                                            <TextBlock Text="鼠标按键：" Foreground="{StaticResource ArkTextPrimaryBrush}" Margin="0,0,0,5"/>
-                                            <Border CornerRadius="5"
-                                                  BorderBrush="{StaticResource ArkBorderBrush}"
-                                                  BorderThickness="1"
-                                                  Background="{StaticResource ArkBackgroundBrush}">
-                                                <ComboBox x:Name="cmbMouseButton" Height="30" FontSize="14"
-                                                        BorderThickness="0"
-                                                        Background="Transparent">
-                                                    <ComboBoxItem Content="左键" IsSelected="True"/>
-                                                    <ComboBoxItem Content="右键"/>
-                                                    <ComboBoxItem Content="中键"/>
-                                                </ComboBox>
-                                            </Border>
-                                        </StackPanel>
-                                    </StackPanel>
-                                </GroupBox>
-
-                                <!-- Control Buttons -->
-                                <GroupBox Header="控制" Margin="0,0,0,10" Padding="10">
+                        <Grid Margin="22,16,22,18">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="44"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="0.36*"/>
+                                <ColumnDefinition Width="24"/>
+                                <ColumnDefinition Width="0.64*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="连点间隔" Style="{StaticResource PageHeading}"/>
+                            <UniformGrid Grid.Row="1" Rows="4" Columns="1" Margin="0,-4">
+                                <RadioButton x:Name="intervalOne" GroupName="Intervals" Content="常规" AutomationProperties.HelpText="1 秒 · 每秒 1 次"
+                                             Tag="M12,2 A10,10 0 1 1 11.99,2 M12,6 V12 L16,14" Style="{StaticResource ChoiceTile}" Click="Interval_Click"/>
+                                <RadioButton x:Name="intervalHalf" GroupName="Intervals" Content="快速" AutomationProperties.HelpText="0.5 秒 · 每秒 2 次"
+                                             Tag="M12,5 A8,8 0 1 1 11.99,5 M9,2 H15 M12,2 V5 M12,13 L16,9 M18,7 L20,5" Style="{StaticResource ChoiceTile}" Click="Interval_Click"/>
+                                <RadioButton x:Name="intervalFast" GroupName="Intervals" Content="高速" AutomationProperties.HelpText="0.1 秒 · 每秒 10 次"
+                                             Tag="M3,4 L11,12 3,20 M12,4 L20,12 12,20" Style="{StaticResource ChoiceTile}" Click="Interval_Click"/>
+                                <RadioButton x:Name="intervalTurbo" GroupName="Intervals" Content="极速" AutomationProperties.HelpText="0.01 秒 · 每秒 100 次"
+                                             Tag="M13,2 L4,14 11,14 10,22 20,9 13,9 Z" Style="{StaticResource ChoiceTile}" Click="Interval_Click"/>
+                            </UniformGrid>
+                            <TextBlock Grid.Column="2" Text="目标按键" Style="{StaticResource PageHeading}"/>
+                            <Grid Grid.Row="1" Grid.Column="2">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Border Style="{StaticResource ArkCard}" Padding="14">
                                     <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="36"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="36"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="10"/>
+                                            <ColumnDefinition Width="152"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-
-                                        <!-- 连点按钮 -->
-                                        <Button x:Name="btnToggle"
-                                              Grid.Column="0"
-                                              Content="启动连点 (F8)"
-                                              Height="35"
-                                              Background="{StaticResource ArkAccentBrush}"
-                                              Foreground="White"
-                                              FontSize="13"
-                                              FontWeight="Bold"
-                                              Click="BtnToggle_Click"
-                                              Cursor="Hand">
-                                            <Button.Style>
-                                                <Style TargetType="Button">
-                                                    <Setter Property="Template">
-                                                        <Setter.Value>
-                                                            <ControlTemplate TargetType="Button">
-                                                                <Border Background="{TemplateBinding Background}"
-                                                                      CornerRadius="5" Padding="10,8">
-                                                                    <ContentPresenter HorizontalAlignment="Center"
-                                                                                    VerticalAlignment="Center"/>
-                                                                </Border>
-                                                            </ControlTemplate>
-                                                        </Setter.Value>
-                                                    </Setter>
-                                                    <Style.Triggers>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource ArkAccentHoverBrush}"/>
-                                                        </Trigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-
-                                        <!-- 长按按钮 -->
-                                        <Button x:Name="btnHold"
-                                              Grid.Column="2"
-                                              Content="启动长按 (F7)"
-                                              Height="35"
-                                              Background="{StaticResource ArkInfoBrush}"
-                                              Foreground="White"
-                                              FontSize="13"
-                                              FontWeight="Bold"
-                                              Click="BtnHold_Click"
-                                              Cursor="Hand">
-                                            <Button.Style>
-                                                <Style TargetType="Button">
-                                                    <Setter Property="Template">
-                                                        <Setter.Value>
-                                                            <ControlTemplate TargetType="Button">
-                                                                <Border Background="{TemplateBinding Background}"
-                                                                      CornerRadius="5" Padding="10,8">
-                                                                    <ContentPresenter HorizontalAlignment="Center"
-                                                                                    VerticalAlignment="Center"/>
-                                                                </Border>
-                                                            </ControlTemplate>
-                                                        </Setter.Value>
-                                                    </Setter>
-                                                    <Style.Triggers>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource ArkInfoBrush}"/>
-                                                        </Trigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="rbKeyboard" Content="键盘" GroupName="KeyType" IsChecked="True" Margin="0,0,18,0"/>
+                                            <RadioButton x:Name="rbMouse" Content="鼠标" GroupName="KeyType"/>
+                                        </StackPanel>
+                                        <Grid x:Name="pnlKeyboard" Grid.Column="1">
+                                            <TextBox x:Name="txtKey" Text="A" IsReadOnly="True" HorizontalContentAlignment="Center"
+                                                     FontSize="15" FontWeight="SemiBold" Cursor="Hand" ToolTip="点击后按下目标键"
+                                                     AutomationProperties.Name="录入键盘按键" PreviewKeyDown="TxtKey_PreviewKeyDown"/>
+                                        </Grid>
+                                        <Grid x:Name="pnlMouse" Grid.Column="1" Visibility="Collapsed">
+                                            <ComboBox x:Name="cmbMouseButton" SelectedIndex="0" AutomationProperties.Name="鼠标按键">
+                                                <ComboBoxItem Content="左键"/><ComboBoxItem Content="右键"/><ComboBoxItem Content="中键"/>
+                                            </ComboBox>
+                                        </Grid>
+                                        <Border Grid.Row="1" Grid.ColumnSpan="2" Height="1" Margin="0,14" Background="{DynamicResource ArkBorderBrush}"/>
+                                        <TextBlock Grid.Row="2" Text="自定义间隔（秒）" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource ArkTextPrimaryBrush}"/>
+                                        <DockPanel Grid.Row="2" Grid.Column="1">
+                                            <Button x:Name="btnSetCustom" DockPanel.Dock="Right" Content="应用" Margin="8,0,0,0"
+                                                    Style="{StaticResource ArkSecondaryButton}" Click="BtnSetCustom_Click"/>
+                                            <TextBox x:Name="txtCustomInterval" Text="0.1" ToolTip="0.01 至 100 秒，回车应用"
+                                                     AutomationProperties.Name="自定义间隔（秒）" KeyDown="Interval_KeyDown"/>
+                                        </DockPanel>
+                                        <TextBlock Grid.Row="3" Grid.ColumnSpan="2" x:Name="intervalError" Style="{StaticResource FeedbackText}"
+                                                   Foreground="{DynamicResource ArkDangerBrush}"/>
                                     </Grid>
-                                </GroupBox>
-
-                                <!-- Custom Interval Settings -->
-                                <Border Background="{StaticResource ArkSurfaceRaisedBrush}"
-                                      CornerRadius="8"
-                                      Padding="15"
-                                      BorderBrush="{StaticResource ArkBorderBrush}"
-                                      BorderThickness="1"
-                                      Margin="0,0,0,10">
-                                    <StackPanel>
-                                        <TextBlock Text="连点间隔设置"
-                                                 Foreground="{StaticResource ArkTextPrimaryBrush}"
-                                                 FontSize="14"
-                                                 FontWeight="Bold"
-                                                 Margin="0,0,0,10"/>
-
-                                        <TextBlock Text="自定义间隔时间（秒）："
-                                                 Foreground="{StaticResource ArkTextPrimaryBrush}"
-                                                 FontSize="12"
-                                                 Margin="0,0,0,8"/>
-
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="80"/>
-                                                <ColumnDefinition Width="70"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <Border Grid.Column="0"
-                                                  CornerRadius="5"
-                                                  BorderBrush="{StaticResource ArkBorderBrush}"
-                                                  BorderThickness="1"
-                                                  Background="{StaticResource ArkBackgroundBrush}">
-                                                <TextBox x:Name="txtCustomInterval"
-                                                       Height="32"
-                                                       FontSize="13"
-                                                       Padding="8,5"
-                                                       BorderThickness="0"
-                                                       Background="Transparent"
-                                                       VerticalContentAlignment="Center"
-                                                       Text="0.1"/>
-                                            </Border>
-
-                                            <TextBlock Grid.Column="1"
-                                                     Text="(0.01-100)"
-                                                     FontSize="11"
-                                                     Foreground="{StaticResource ArkTextSecondaryBrush}"
-                                                     VerticalAlignment="Center"
-                                                     Margin="8,0,0,0"/>
-
-                                            <Button x:Name="btnSetCustom"
-                                                  Grid.Column="2"
-                                                  Content="设置"
-                                                  Height="32"
-                                                  Background="{StaticResource ArkInfoBrush}"
-                                                  Foreground="White"
-                                                  FontSize="13"
-                                                  Click="BtnSetCustom_Click"
-                                                  Cursor="Hand">
-                                                <Button.Style>
-                                                    <Style TargetType="Button">
-                                                        <Setter Property="Template">
-                                                            <Setter.Value>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Border Background="{TemplateBinding Background}"
-                                                                          CornerRadius="4"
-                                                                          BorderThickness="0">
-                                                                        <ContentPresenter HorizontalAlignment="Center"
-                                                                                        VerticalAlignment="Center"/>
-                                                                    </Border>
-                                                                </ControlTemplate>
-                                                            </Setter.Value>
-                                                        </Setter>
-                                                        <Style.Triggers>
-                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter Property="Background" Value="{DynamicResource ArkInfoBrush}"/>
-                                                            </Trigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Button.Style>
-                                            </Button>
-                                        </Grid>
-
-                                        <TextBlock x:Name="txtIntervalStatus"
-                                                 Text="当前间隔：0.1秒（每秒10次）"
-                                                 Foreground="{StaticResource ArkAccentBrush}"
-                                                 FontSize="12"
-                                                 FontWeight="Bold"
-                                                 Margin="0,10,0,10"/>
-
-                                        <!-- Preset Mode Buttons -->
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="10"/>
-                                                <ColumnDefinition Width="*"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <Button x:Name="btnHighSpeed"
-                                                  Grid.Column="0"
-                                                  Content="高速模式 (0.1秒)"
-                                                  Height="40"
-                                                  Background="{StaticResource ArkSuccessBrush}"
-                                                  Foreground="White"
-                                                  FontSize="13"
-                                                  Click="BtnHighSpeed_Click"
-                                                  Cursor="Hand">
-                                                <Button.Style>
-                                                    <Style TargetType="Button">
-                                                        <Setter Property="Template">
-                                                            <Setter.Value>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Border Background="{TemplateBinding Background}"
-                                                                          CornerRadius="5"
-                                                                          BorderThickness="0">
-                                                                        <ContentPresenter HorizontalAlignment="Center"
-                                                                                        VerticalAlignment="Center"/>
-                                                                    </Border>
-                                                                </ControlTemplate>
-                                                            </Setter.Value>
-                                                        </Setter>
-                                                        <Style.Triggers>
-                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter Property="Background" Value="{DynamicResource ArkSuccessBrush}"/>
-                                                            </Trigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Button.Style>
-                                            </Button>
-
-                                            <Button x:Name="btnUltraSpeed"
-                                                  Grid.Column="2"
-                                                  Content="极速模式 (0.01秒)"
-                                                  Height="40"
-                                                  Background="{StaticResource ArkAccentBrush}"
-                                                  Foreground="White"
-                                                  FontSize="13"
-                                                  Click="BtnUltraSpeed_Click"
-                                                  Cursor="Hand">
-                                                <Button.Style>
-                                                    <Style TargetType="Button">
-                                                        <Setter Property="Template">
-                                                            <Setter.Value>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Border Background="{TemplateBinding Background}"
-                                                                          CornerRadius="5"
-                                                                          BorderThickness="0">
-                                                                        <ContentPresenter HorizontalAlignment="Center"
-                                                                                        VerticalAlignment="Center"/>
-                                                                    </Border>
-                                                                </ControlTemplate>
-                                                            </Setter.Value>
-                                                        </Setter>
-                                                        <Style.Triggers>
-                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter Property="Background" Value="{DynamicResource ArkAccentHoverBrush}"/>
-                                                            </Trigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Button.Style>
-                                            </Button>
-                                        </Grid>
-                                    </StackPanel>
                                 </Border>
-
-                                <!-- Test Area -->
-                                <GroupBox Header="测试区域" Padding="10">
-                                    <StackPanel>
-                                        <TextBlock Text="键盘测试：" Foreground="{StaticResource ArkTextPrimaryBrush}" Margin="0,0,0,5"/>
-                                        <Border CornerRadius="5"
-                                              BorderBrush="{StaticResource ArkBorderBrush}"
-                                              BorderThickness="1"
-                                                  Background="{StaticResource ArkBackgroundBrush}">
-                                            <TextBox x:Name="txtTest" Height="60" TextWrapping="Wrap"
-                                                   AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
-                                                   BorderThickness="0"
-                                                   Background="Transparent"
-                                                   FontSize="12"/>
-                                        </Border>
-
-                                        <TextBlock Text="鼠标测试：" Foreground="{StaticResource ArkTextPrimaryBrush}" Margin="0,10,0,5"/>
-                                        <Button x:Name="btnTest" Content="点击测试按钮"
-                                              Height="40" Background="{StaticResource ArkSurfaceHoverBrush}"
-                                              Foreground="{StaticResource ArkTextPrimaryBrush}" FontSize="13"
-                                              Click="BtnTest_Click">
-                                            <Button.Style>
-                                                <Style TargetType="Button">
-                                                    <Setter Property="Template">
-                                                        <Setter.Value>
-                                                            <ControlTemplate TargetType="Button">
-                                                                <Border Background="{TemplateBinding Background}"
-                                                                      BorderBrush="{StaticResource ArkBorderBrush}" BorderThickness="1"
-                                                                      CornerRadius="3" Padding="10">
-                                                                    <ContentPresenter HorizontalAlignment="Center"
-                                                                                    VerticalAlignment="Center"/>
-                                                                </Border>
-                                                            </ControlTemplate>
-                                                        </Setter.Value>
-                                                    </Setter>
-                                                    <Style.Triggers>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource ArkSurfaceHoverBrush}"/>
-                                                        </Trigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                    </StackPanel>
-                                </GroupBox>
-                            </StackPanel>
-                        </ScrollViewer>
+                                <DockPanel Grid.Row="1" Margin="0,12,0,8">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource ArkGhostButton}" Content="重置" MinHeight="28"
+                                            Padding="10,3" Click="ResetTest_Click"/>
+                                    <TextBlock Text="按键测试" Style="{StaticResource ArkSectionTitle}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <Grid Grid.Row="2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="135"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="txtTest" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                                             VerticalContentAlignment="Top" AutomationProperties.Name="键盘输入测试" ToolTip="在此测试键盘输入"/>
+                                    <TextBlock Text="在此测试键盘输入" IsHitTestVisible="False" Margin="12,9,0,0" VerticalAlignment="Top">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource ArkMutedText}">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Text,ElementName=txtTest}" Value="">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <Button x:Name="btnTest" Grid.Column="2" Style="{StaticResource ArkSecondaryButton}" Click="BtnTest_Click">
+                                        <StackPanel>
+                                            <TextBlock x:Name="testCount" Text="0" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="点击测试" Margin="0,4,0,0" Style="{StaticResource ArkMutedText}" HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </Grid>
+                            <Border Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource ActionFooter}">
+                                <DockPanel>
+                                    <Button x:Name="btnToggle" DockPanel.Dock="Right" Content="启动连点 (F8)" Style="{StaticResource ArkPrimaryButton}"
+                                            Height="38" MinWidth="120" Click="BtnToggle_Click"/>
+                                    <Button x:Name="btnHold" DockPanel.Dock="Right" Content="启动长按 (F7)" Style="{StaticResource ArkSecondaryButton}"
+                                            Height="38" MinWidth="120" Margin="0,0,10,0" Click="BtnHold_Click"/>
+                                    <TextBlock x:Name="txtIntervalStatus" Style="{StaticResource FooterSummary}"/>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
                     </controls:RoundedTabItem>
 
-                    <!-- Tab 3: Map Markers -->
                     <controls:RoundedTabItem Header="地图标记">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <StackPanel Margin="20">
-                                <!-- Title -->
-                                <TextBlock Text="一键预设地图标记"
-                                   Foreground="{StaticResource ArkTextPrimaryBrush}"
-                                   FontSize="16"
-                                   FontWeight="Bold"
-                                   Margin="0,0,0,5"/>
-
-                                <!-- Usage Tip -->
-                                <Border Background="#18DFAE52"
-                                        BorderBrush="{StaticResource ArkAccentBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="3"
-                                        Padding="10,8"
-                                        Margin="0,0,0,15">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="💡"
-                                                 FontSize="14"
-                                                 Margin="0,0,8,0"
-                                                 VerticalAlignment="Center"/>
-                                        <TextBlock TextWrapping="Wrap"
-                                                 Foreground="{StaticResource ArkAccentBrush}"
-                                                 FontSize="12"
-                                                 VerticalAlignment="Center">
-                                            <Run Text="使用提示： 选择预设文件后，程序将自动修改游戏配置文件中的地图标记"/>
-                                        </TextBlock>
+                        <Grid Margin="22,16,22,18">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="44"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="0.36*"/>
+                                <ColumnDefinition Width="24"/>
+                                <ColumnDefinition Width="0.64*"/>
+                            </Grid.ColumnDefinitions>
+                            <DockPanel Margin="0,0,0,10">
+                                <Button x:Name="btnDeduplicate" Content="一键去重" DockPanel.Dock="Right"
+                                        Style="{StaticResource ArkSecondaryButton}" Padding="12,4" IsEnabled="False"
+                                        ToolTip="保留第一条，移除完整内容重复的标记。操作前自动备份。" Click="Deduplicate_Click"/>
+                                <TextBlock Text="游戏配置" Style="{StaticResource ArkSectionTitle}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <Grid Grid.Row="1">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Border Style="{StaticResource ArkCard}" Padding="12">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="检测" Style="{StaticResource ArkSecondaryButton}" Padding="12,5"
+                                                    Margin="6,0,0,0" Click="BtnDetectConfig_Click" ToolTip="自动检测并读取配置"/>
+                                            <Button Style="{StaticResource ArkSecondaryButton}" Padding="6,4" Click="SelectConfig_Click"
+                                                    ToolTip="手动选择 GameUserSettings.ini">
+                                                <TextBlock x:Name="txtConfigStatus" Text="选择配置文件" TextTrimming="CharacterEllipsis" FontSize="12"/>
+                                            </Button>
+                                        </DockPanel>
+                                        <UniformGrid Rows="1" Columns="2" Margin="0,8,0,0">
+                                            <Button x:Name="btnBackup" Content="备份标记" Style="{StaticResource ArkSecondaryButton}" Padding="5,4"
+                                                    Margin="0,0,3,0" Click="BackupMarkers_Click" IsEnabled="False"/>
+                                            <Button x:Name="btnHistory" Content="恢复备份" Style="{StaticResource ArkSecondaryButton}" Padding="5,4"
+                                                    Margin="3,0,0,0" Click="ShowHistory_Click" IsEnabled="False"/>
+                                        </UniformGrid>
+                                        <UniformGrid x:Name="markerFileActions" Rows="1" Columns="2" Margin="0,8,0,0" IsEnabled="False">
+                                            <Button Content="导出预设" Style="{StaticResource ArkSecondaryButton}" Padding="5,4" Margin="0,0,3,0" Click="BtnExportPreset_Click"/>
+                                            <Button Content="清空标记" Style="{StaticResource ArkDangerButton}" Padding="5,4" Margin="3,0,0,0" Click="BtnClearAllMarkers_Click"/>
+                                        </UniformGrid>
                                     </StackPanel>
                                 </Border>
-
-                                <!-- Config File Detection -->
-                                <GroupBox Header="配置文件" Margin="0,0,0,15" Padding="10">
-                                    <StackPanel>
+                                <TextBlock Grid.Row="1" Text="标记预设" Style="{StaticResource ArkSectionTitle}" Margin="0,12,0,8"/>
+                                <DockPanel Grid.Row="2">
+                                    <Button x:Name="btnSelectPresetFolder" DockPanel.Dock="Right" Content="选目录" Style="{StaticResource ArkSecondaryButton}"
+                                            Padding="10,4" Margin="8,0,0,0" Visibility="Collapsed" Click="BtnSelectPresetFolder_Click"/>
+                                    <ComboBox x:Name="cmbPresetSource" Height="34" SelectedIndex="0" AutomationProperties.Name="预设来源"
+                                              SelectionChanged="CmbPresetSource_SelectionChanged">
+                                        <ComboBoxItem Content="内置预设"/>
+                                        <ComboBoxItem Content="自定义文件夹"/>
+                                    </ComboBox>
+                                </DockPanel>
+                                <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
+                                    <StackPanel x:Name="presetLibraryList"/>
+                                </ScrollViewer>
+                            </Grid>
+                            <DockPanel x:Name="previewHeading" Grid.Column="2" Margin="0,0,0,10">
+                                <Button DockPanel.Dock="Right" Content="打开文件" Style="{StaticResource ArkSecondaryButton}"
+                                        Padding="12,4" Click="BtnSelectPresetPreview_Click" ToolTip="预览本地标记文件，再追加或替换"/>
+                                <TextBlock x:Name="txtPreviewInfo" Text="标记预览" Style="{StaticResource ArkSectionTitle}"
+                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0"
+                                           ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                            </DockPanel>
+                            <Border x:Name="previewTable" Grid.Row="1" Grid.Column="2" Style="{StaticResource ArkCard}" Padding="0">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource ArkBorderBrush}"
+                                            Padding="14,10,14,10">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="1.1*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="1.3*"/>
                                             </Grid.ColumnDefinitions>
-
-                                            <!-- Status Display -->
-                                            <Border Background="{StaticResource ArkSurfaceRaisedBrush}"
-                                                  BorderBrush="{StaticResource ArkBorderBrush}"
-                                                  BorderThickness="1"
-                                                  CornerRadius="5"
-                                                  Padding="10"
-                                                  Grid.Column="0"
-                                                  Margin="0,0,10,0"
-                                                  MouseLeftButtonDown="TxtConfigPath_MouseDoubleClick"
-                                                  Cursor="Hand">
-                                                <TextBlock x:Name="txtConfigStatus"
-                                                       Text="📄 未读取配置文件"
-                                                       Foreground="{StaticResource ArkTextSecondaryBrush}"
-                                                       VerticalAlignment="Center"
-                                                       TextWrapping="Wrap"/>
-                                            </Border>
-
-                                            <!-- Read Config Button -->
-                                            <Button Content="读取配置文件"
-                                                  Grid.Column="1"
-                                                  Background="{StaticResource ArkAccentBrush}"
-                                                  Foreground="White"
-                                                  BorderThickness="0"
-                                                  Padding="15,8"
-                                                  Cursor="Hand"
-                                                  Click="BtnDetectConfig_Click">
-                                                <Button.Style>
-                                                    <Style TargetType="Button">
-                                                        <Setter Property="Template">
-                                                            <Setter.Value>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Border Background="{TemplateBinding Background}"
-                                                                          CornerRadius="5"
-                                                                          Padding="{TemplateBinding Padding}">
-                                                                        <ContentPresenter HorizontalAlignment="Center"
-                                                                                        VerticalAlignment="Center"/>
-                                                                    </Border>
-                                                                </ControlTemplate>
-                                                            </Setter.Value>
-                                                        </Setter>
-                                                        <Style.Triggers>
-                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter Property="Background" Value="{DynamicResource ArkAccentHoverBrush}"/>
-                                                            </Trigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Button.Style>
-                                            </Button>
+                                            <TextBlock Text="标记" Style="{StaticResource ArkMutedText}"/>
+                                            <TextBlock Grid.Column="1" Text="地图" Style="{StaticResource ArkMutedText}"/>
+                                            <TextBlock Grid.Column="2" Text="坐标  X / Y" Style="{StaticResource ArkMutedText}" HorizontalAlignment="Right"/>
                                         </Grid>
-
-                                        <!-- Manual Selection Tip -->
-                                        <TextBlock Text="💡 提示：如果自动读取失败，点击上方状态框可手动选择配置文件"
-                                                 Foreground="{StaticResource ArkTextMutedBrush}"
-                                                 FontSize="11"
-                                                 Margin="0,8,0,0"
-                                                 TextWrapping="Wrap"
-                                                 MouseLeftButtonDown="TxtConfigPath_MouseDoubleClick"
-                                                 Cursor="Hand"/>
-                                    </StackPanel>
-                                </GroupBox>
-
-                                <!-- Current Markers Info -->
-                                <GroupBox Header="当前标记" Margin="0,0,0,15" Padding="10">
-                                    <StackPanel>
-                                        <TextBlock x:Name="txtCurrentMarkers"
-                                                 Text="当前标记数量：0 个"
-                                                 Foreground="{StaticResource ArkTextPrimaryBrush}"
-                                                 FontSize="13"
-                                                 Margin="0,0,0,10"/>
-
-                                        <!-- Operation Buttons -->
-                                        <TextBlock Text="预设操作：" Foreground="{StaticResource ArkTextPrimaryBrush}" Margin="0,0,0,5"/>
-
-                                        <!-- Three Buttons in One Row -->
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="8"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="8"/>
-                                                <ColumnDefinition Width="*"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <!-- Export Button -->
-                                            <Button Content="📤 导出预设"
-                                                  Grid.Column="0"
-                                                  Height="45"
-                                                  Background="{StaticResource ArkInfoBrush}"
-                                                  Foreground="White"
-                                                  FontSize="13"
-                                                  BorderThickness="0"
-                                                  Cursor="Hand"
-                                                  Click="BtnExportPreset_Click">
-                                                <Button.Style>
-                                                    <Style TargetType="Button">
-                                                        <Setter Property="Template">
-                                                            <Setter.Value>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Border Background="{TemplateBinding Background}"
-                                                                          CornerRadius="5">
-                                                                        <ContentPresenter HorizontalAlignment="Center"
-                                                                                        VerticalAlignment="Center"/>
-                                                                    </Border>
-                                                                </ControlTemplate>
-                                                            </Setter.Value>
-                                                        </Setter>
-                                                        <Style.Triggers>
-                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter Property="Background" Value="{DynamicResource ArkInfoBrush}"/>
-                                                            </Trigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Button.Style>
-                                            </Button>
-
-                                            <!-- Add Markers Button -->
-                                            <Button Content="➕ 添加标记"
-                                                  Grid.Column="2"
-                                                  Height="45"
-                                                  Background="{StaticResource ArkAccentBrush}"
-                                                  Foreground="White"
-                                                  FontSize="13"
-                                                  BorderThickness="0"
-                                                  Cursor="Hand"
-                                                  Click="BtnAddMarkers_Click">
-                                                <Button.Style>
-                                                    <Style TargetType="Button">
-                                                        <Setter Property="Template">
-                                                            <Setter.Value>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Border Background="{TemplateBinding Background}"
-                                                                          CornerRadius="5">
-                                                                        <ContentPresenter HorizontalAlignment="Center"
-                                                                                        VerticalAlignment="Center"/>
-                                                                    </Border>
-                                                                </ControlTemplate>
-                                                            </Setter.Value>
-                                                        </Setter>
-                                                        <Style.Triggers>
-                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter Property="Background" Value="{DynamicResource ArkAccentHoverBrush}"/>
-                                                            </Trigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Button.Style>
-                                            </Button>
-
-                                            <!-- Replace Preset Button -->
-                                            <Button Content="🔄 替换预设"
-                                                  Grid.Column="4"
-                                                  Height="45"
-                                                  Background="{StaticResource ArkInfoBrush}"
-                                                  Foreground="White"
-                                                  FontSize="13"
-                                                  BorderThickness="0"
-                                                  Cursor="Hand"
-                                                  Click="BtnReplacePreset_Click">
-                                                <Button.Style>
-                                                    <Style TargetType="Button">
-                                                        <Setter Property="Template">
-                                                            <Setter.Value>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Border Background="{TemplateBinding Background}"
-                                                                          CornerRadius="5">
-                                                                        <ContentPresenter HorizontalAlignment="Center"
-                                                                                        VerticalAlignment="Center"/>
-                                                                    </Border>
-                                                                </ControlTemplate>
-                                                            </Setter.Value>
-                                                        </Setter>
-                                                        <Style.Triggers>
-                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter Property="Background" Value="{DynamicResource ArkInfoBrush}"/>
-                                                            </Trigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Button.Style>
-                                            </Button>
-                                        </Grid>
-
-                                        <!-- Operation Tips -->
-                                        <Border Background="{StaticResource ArkBackgroundBrush}"
-                                              BorderBrush="{StaticResource ArkBorderBrush}"
-                                              BorderThickness="1"
-                                              CornerRadius="5"
-                                              Padding="10"
-                                              Margin="0,10,0,0">
-                                            <StackPanel>
-                                                <TextBlock Foreground="{StaticResource ArkTextSecondaryBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4">
-                                                    <Run Text="📤 导出预设：" FontWeight="Bold" Foreground="{StaticResource ArkInfoBrush}"/>
-                                                    <Run Text="将当前配置文件中的所有地图标记导出为预设文件，可用于备份或分享。"/>
-                                                </TextBlock>
-                                                <TextBlock Foreground="{StaticResource ArkTextSecondaryBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4">
-                                                    <Run Text="➕ 添加标记：" FontWeight="Bold" Foreground="{StaticResource ArkAccentBrush}"/>
-                                                    <Run Text="在保留现有标记的基础上，添加预设文件中的新标记。"/>
-                                                </TextBlock>
-                                                <TextBlock Foreground="{StaticResource ArkTextSecondaryBrush}" FontSize="11" TextWrapping="Wrap">
-                                                    <Run Text="🔄 替换预设：" FontWeight="Bold" Foreground="{StaticResource ArkInfoBrush}"/>
-                                                    <Run Text="删除所有现有标记，完全替换为预设文件中的标记。"/>
-                                                </TextBlock>
-                                            </StackPanel>
-                                        </Border>
-
-                                        <!-- Clear All Markers Button -->
-                                        <Button Content="🗑️ 清除所有标记"
-                                              Margin="0,10,0,0"
-                                              Height="32"
-                                              Background="{StaticResource ArkDangerBrush}"
-                                              Foreground="White"
-                                              FontSize="12"
-                                              BorderThickness="0"
-                                              Cursor="Hand"
-                                              Click="BtnClearAllMarkers_Click">
-                                            <Button.Style>
-                                                <Style TargetType="Button">
-                                                    <Setter Property="Template">
-                                                        <Setter.Value>
-                                                            <ControlTemplate TargetType="Button">
-                                                                <Border Background="{TemplateBinding Background}"
-                                                                      CornerRadius="5">
-                                                                    <ContentPresenter HorizontalAlignment="Center"
-                                                                                    VerticalAlignment="Center"/>
-                                                                </Border>
-                                                            </ControlTemplate>
-                                                        </Setter.Value>
-                                                    </Setter>
-                                                    <Style.Triggers>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource ArkDangerHoverBrush}"/>
-                                                        </Trigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
-                                        <TextBlock Text="⚠️ 清除操作将删除配置文件中的所有地图标记，恢复到初始状态"
-                                                 Foreground="{StaticResource ArkTextMutedBrush}"
-                                                 FontSize="10"
-                                                 Margin="0,5,0,0"
-                                                 TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                </GroupBox>
-
-                                <!-- Preset Library -->
-                                <GroupBox Header="预设库" Margin="0,0,0,15" Padding="10">
-                                    <StackPanel>
-                                        <!-- Library Source Selection -->
-                                        <Grid Margin="0,0,0,10">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <TextBlock Text="预设来源："
-                                                     Foreground="{StaticResource ArkTextSecondaryBrush}"
-                                                     FontSize="12"
-                                                     VerticalAlignment="Center"
-                                                     Margin="0,0,8,0"/>
-
-                                            <Border Grid.Column="1"
-                                                  Background="{StaticResource ArkBackgroundBrush}"
-                                                  BorderBrush="{StaticResource ArkBorderBrush}"
-                                                  BorderThickness="1"
-                                                  CornerRadius="5"
-                                                  Margin="0,0,8,0">
-                                                <ComboBox x:Name="cmbPresetSource"
-                                                        Height="26"
-                                                        SelectedIndex="0"
-                                                        BorderThickness="0"
-                                                        Background="Transparent"
-                                                        Padding="8,4"
-                                                        SelectionChanged="CmbPresetSource_SelectionChanged">
-                                                    <ComboBoxItem Content="📦 内置预设"/>
-                                                    <ComboBoxItem Content="📁 自定义文件夹"/>
-                                                </ComboBox>
-                                            </Border>
-
-                                            <Button x:Name="btnSelectPresetFolder"
-                                                  Grid.Column="2"
-                                                  Content="选择文件夹"
-                                                  Background="{StaticResource ArkSurfaceHoverBrush}"
-                                                  Foreground="White"
-                                                  BorderThickness="0"
-                                                  Padding="10,5"
-                                                  Cursor="Hand"
-                                                  Visibility="Collapsed"
-                                                  Click="BtnSelectPresetFolder_Click">
-                                                <Button.Style>
-                                                    <Style TargetType="Button">
-                                                        <Setter Property="Template">
-                                                            <Setter.Value>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Border Background="{TemplateBinding Background}"
-                                                                          CornerRadius="5"
-                                                                          Padding="{TemplateBinding Padding}">
-                                                                        <ContentPresenter HorizontalAlignment="Center"
-                                                                                        VerticalAlignment="Center"/>
-                                                                    </Border>
-                                                                </ControlTemplate>
-                                                            </Setter.Value>
-                                                        </Setter>
-                                                        <Style.Triggers>
-                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter Property="Background" Value="{DynamicResource ArkSurfaceHoverBrush}"/>
-                                                            </Trigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Button.Style>
-                                            </Button>
-                                        </Grid>
-
-                                        <!-- Preset List -->
-                                        <TextBlock Text="可用预设：" Foreground="{StaticResource ArkTextSecondaryBrush}" FontSize="12" Margin="0,0,0,5"/>
-                                        <Border Background="{StaticResource ArkBackgroundBrush}"
-                                              BorderBrush="{StaticResource ArkBorderBrush}"
-                                              BorderThickness="1"
-                                              CornerRadius="5"
-                                              MaxHeight="120"
-                                              Margin="0,0,0,10">
-                                            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                                <StackPanel x:Name="presetLibraryList" Margin="5">
-                                                    <TextBlock Text="加载中..."
-                                                             Foreground="{StaticResource ArkTextMutedBrush}"
-                                                             FontSize="12"
-                                                             HorizontalAlignment="Center"
-                                                             Margin="0,15"/>
-                                                </StackPanel>
-                                            </ScrollViewer>
-                                        </Border>
-
-                                        <!-- Preview Header -->
-                                        <Grid Margin="0,0,0,8">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <TextBlock x:Name="txtPreviewInfo"
-                                                     Text="📂 请从上方列表选择预设"
-                                                     Foreground="{StaticResource ArkTextMutedBrush}"
-                                                     FontSize="12"
-                                                     VerticalAlignment="Center"/>
-
-                                            <Button Content="选择其他文件"
-                                                  Grid.Column="1"
-                                                  Background="{StaticResource ArkSurfaceHoverBrush}"
-                                                  Foreground="White"
-                                                  BorderThickness="0"
-                                                  Padding="10,5"
-                                                  FontSize="11"
-                                                  Cursor="Hand"
-                                                  Click="BtnSelectPresetPreview_Click">
-                                                <Button.Style>
-                                                    <Style TargetType="Button">
-                                                        <Setter Property="Template">
-                                                            <Setter.Value>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Border Background="{TemplateBinding Background}"
-                                                                          CornerRadius="5"
-                                                                          Padding="{TemplateBinding Padding}">
-                                                                        <ContentPresenter HorizontalAlignment="Center"
-                                                                                        VerticalAlignment="Center"/>
-                                                                    </Border>
-                                                                </ControlTemplate>
-                                                            </Setter.Value>
-                                                        </Setter>
-                                                        <Style.Triggers>
-                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter Property="Background" Value="{DynamicResource ArkBorderStrongBrush}"/>
-                                                            </Trigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Button.Style>
-                                            </Button>
-                                        </Grid>
-
-                                        <!-- Preview List -->
-                                        <Border Background="{StaticResource ArkBackgroundBrush}"
-                                              BorderBrush="{StaticResource ArkBorderBrush}"
-                                              BorderThickness="1"
-                                              CornerRadius="5"
-                                              MaxHeight="150">
-                                            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                                <StackPanel x:Name="previewMarkerList" Margin="8">
-                                                    <TextBlock Text="暂无预览内容"
-                                                             Foreground="{StaticResource ArkTextMutedBrush}"
-                                                             FontSize="12"
-                                                             HorizontalAlignment="Center"
-                                                             Margin="0,20"/>
-                                                </StackPanel>
-                                            </ScrollViewer>
-                                        </Border>
-
-                                        <!-- Preview Actions -->
-                                        <Grid Margin="0,10,0,0" x:Name="previewActionsGrid" Visibility="Collapsed">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="8"/>
-                                                <ColumnDefinition Width="*"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <Button Content="➕ 添加这些标记"
-                                                  Grid.Column="0"
-                                                  Height="36"
-                                                  Background="{StaticResource ArkAccentBrush}"
-                                                  Foreground="White"
-                                                  FontSize="12"
-                                                  BorderThickness="0"
-                                                  Cursor="Hand"
-                                                  Click="BtnPreviewAdd_Click">
-                                                <Button.Style>
-                                                    <Style TargetType="Button">
-                                                        <Setter Property="Template">
-                                                            <Setter.Value>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Border Background="{TemplateBinding Background}"
-                                                                          CornerRadius="5">
-                                                                        <ContentPresenter HorizontalAlignment="Center"
-                                                                                        VerticalAlignment="Center"/>
-                                                                    </Border>
-                                                                </ControlTemplate>
-                                                            </Setter.Value>
-                                                        </Setter>
-                                                        <Style.Triggers>
-                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter Property="Background" Value="{DynamicResource ArkAccentHoverBrush}"/>
-                                                            </Trigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Button.Style>
-                                            </Button>
-
-                                            <Button Content="🔄 替换为这些标记"
-                                                  Grid.Column="2"
-                                                  Height="36"
-                                                  Background="{StaticResource ArkInfoBrush}"
-                                                  Foreground="White"
-                                                  FontSize="12"
-                                                  BorderThickness="0"
-                                                  Cursor="Hand"
-                                                  Click="BtnPreviewReplace_Click">
-                                                <Button.Style>
-                                                    <Style TargetType="Button">
-                                                        <Setter Property="Template">
-                                                            <Setter.Value>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Border Background="{TemplateBinding Background}"
-                                                                          CornerRadius="5">
-                                                                        <ContentPresenter HorizontalAlignment="Center"
-                                                                                        VerticalAlignment="Center"/>
-                                                                    </Border>
-                                                                </ControlTemplate>
-                                                            </Setter.Value>
-                                                        </Setter>
-                                                        <Style.Triggers>
-                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter Property="Background" Value="{DynamicResource ArkInfoBrush}"/>
-                                                            </Trigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Button.Style>
-                                            </Button>
-                                        </Grid>
-                                    </StackPanel>
-                                </GroupBox>
-
-                                <!-- Status Display -->
-                                <Border Background="{StaticResource ArkSurfaceRaisedBrush}"
-                                                  BorderBrush="{StaticResource ArkBorderBrush}"
-                                      BorderThickness="1"
-                                      CornerRadius="5"
-                                      Padding="10"
-                                      MinHeight="60">
-                                    <TextBlock x:Name="txtMarkerStatus"
-                                             Text="等待操作..."
-                                             Foreground="{StaticResource ArkTextSecondaryBrush}"
-                                             TextWrapping="Wrap"
-                                             VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ScrollViewer x:Name="markerScroll" VerticalScrollBarVisibility="Auto" Margin="0,2,0,4">
+                                        <StackPanel x:Name="previewMarkerList"/>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+                            <DockPanel x:Name="backupPanel" Grid.Column="2" Grid.RowSpan="2" Visibility="Collapsed">
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                                    <Button DockPanel.Dock="Right" Content="返回预览" Style="{StaticResource ArkSecondaryButton}"
+                                            Padding="12,4" Click="CloseHistory_Click"/>
+                                    <TextBlock Text="标记备份" Style="{StaticResource ArkSectionTitle}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <Border Style="{StaticResource ArkCard}" Padding="10,4">
+                                    <Grid>
+                                        <TextBlock x:Name="emptyHistory" Text="暂无备份" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Style="{StaticResource ArkMutedText}"/>
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                            <ItemsControl x:Name="backupList">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Padding="4,10" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource ArkBorderBrush}">
+                                                            <DockPanel>
+                                                                <Button DockPanel.Dock="Right" Content="恢复" IsEnabled="{Binding Valid}"
+                                                                        Style="{StaticResource ArkSecondaryButton}" Click="RestoreMarkers_Click"/>
+                                                                <StackPanel VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding Created, StringFormat={}{0:yyyy-MM-dd  HH:mm:ss}}"
+                                                                               Foreground="{DynamicResource ArkTextPrimaryBrush}" FontSize="13" FontWeight="SemiBold"/>
+                                                                    <TextBlock Style="{StaticResource ArkMutedText}" Margin="0,3,0,0">
+                                                                        <Run Text="{Binding Reason, Mode=OneWay}"/>
+                                                                        <Run Text="{Binding Count, Mode=OneWay, StringFormat={} · {0} 个标记}"/>
+                                                                    </TextBlock>
+                                                                </StackPanel>
+                                                            </DockPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </Grid>
                                 </Border>
-                            </StackPanel>
-                        </ScrollViewer>
+                            </DockPanel>
+                            <Border Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource ActionFooter}">
+                                <DockPanel MinHeight="38">
+                                    <StackPanel x:Name="previewActionsGrid" DockPanel.Dock="Right" Orientation="Horizontal" Visibility="Collapsed">
+                                        <Button Content="替换全部" Style="{StaticResource ArkDangerButton}" Height="38" Margin="0,0,10,0"
+                                                ToolTip="备份后替换现有标记" Click="BtnPreviewReplace_Click"/>
+                                        <Button x:Name="btnPreviewAdd" Content="追加标记" Style="{StaticResource ArkPrimaryButton}" MinWidth="112" Height="38" Click="BtnPreviewAdd_Click"/>
+                                    </StackPanel>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock x:Name="txtCurrentMarkers" Text="尚未读取配置" Style="{StaticResource FooterSummary}"/>
+                                        <TextBlock x:Name="txtMarkerStatus" Style="{StaticResource FeedbackText}" TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
                     </controls:RoundedTabItem>
 
-                    <!-- Tab 4: Patch Installer -->
+                    <controls:RoundedTabItem Header="资源地图">
+                        <controls:ResourceMap x:Name="resourceMap"/>
+                    </controls:RoundedTabItem>
+
                     <controls:RoundedTabItem Header="汉化补丁">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <StackPanel Margin="20">
-                                <!-- Title -->
-                                <TextBlock Text="ARK汉化补丁安装器"
-                                   Foreground="{StaticResource ArkTextPrimaryBrush}"
-                                   FontSize="16"
-                                   FontWeight="Bold"
-                                   Margin="0,0,0,5"/>
-
-                                <!-- Usage Tip -->
-                                <Border Background="#18DFAE52"
-                                        BorderBrush="{StaticResource ArkAccentBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="3"
-                                        Padding="10,8"
-                                        Margin="0,0,0,10" Height="36">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="💡"
-                                                 FontSize="14"
-                                                 Margin="0,0,8,0"
-                                                 VerticalAlignment="Center"/>
-                                        <TextBlock TextWrapping="Wrap"
-                                                 Foreground="{StaticResource ArkAccentBrush}"
-                                                 FontSize="12"
-                                                 VerticalAlignment="Center">
-                                            <Run Text="使用提示： 先选中游戏路径之后再拖动补丁文件进行安装"/>
-                                        </TextBlock>
-                                    </StackPanel>
-                                </Border>
-
-                                <!-- Game Path Detection -->
-                                <GroupBox Header="游戏路径" Margin="0,0,0,10" Padding="10">
-                                    <StackPanel>
-                                        <TextBlock Text="游戏安装路径（双击可手动选择）：" Foreground="{StaticResource ArkTextPrimaryBrush}" Margin="0,0,0,5"/>
+                        <Grid Margin="22,16,22,18">
+                        <Grid x:Name="patchHome">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Border Style="{StaticResource ArkCard}" Padding="14">
+                                <StackPanel>
+                                    <Grid x:Name="patchOptions">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1.05*"/>
+                                            <ColumnDefinition Width="1.4*"/>
+                                            <ColumnDefinition Width="1*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Margin="0,0,12,0">
+                                            <TextBlock Text="名称显示" Style="{StaticResource ArkMutedText}" Margin="0,0,0,6"/>
+                                            <ComboBox x:Name="editionPicker" Height="36" AutomationProperties.Name="名称显示"
+                                                      SelectionChanged="Edition_Changed"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                            <TextBlock Text="游戏字体" Style="{StaticResource ArkMutedText}" Margin="0,0,0,6"/>
+                                            <ComboBox x:Name="fontPicker" Height="36" AutomationProperties.Name="游戏字体"
+                                                      SelectionChanged="FontPicker_Changed"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Margin="0,0,12,0">
+                                            <TextBlock Text="补丁版本" Style="{StaticResource ArkMutedText}" Margin="0,0,0,6"/>
+                                            <ComboBox x:Name="versionPicker" Height="36" AutomationProperties.Name="补丁版本"
+                                                      SelectionChanged="VersionPicker_Changed"/>
+                                        </StackPanel>
+                                        <Button x:Name="btnCheckPatch" DockPanel.Dock="Right" Content="检查更新" Height="36" Grid.Column="3" VerticalAlignment="Bottom"
+                                                Style="{StaticResource ArkSecondaryButton}" Click="CheckPatches_Click"/>
+                                    </Grid>
+                                    <Border BorderBrush="{DynamicResource ArkBorderBrush}" BorderThickness="0,1,0,0"
+                                            Margin="0,12,0,0" Padding="0,12,0,0">
                                         <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
+                                            <DockPanel x:Name="catalogActions">
+                                                <Button x:Name="btnApplyPatch" DockPanel.Dock="Right" Content="安装汉化" Height="34" MinWidth="112"
+                                                        Style="{StaticResource ArkPrimaryButton}" Click="ApplyPatch_Click" IsEnabled="False"/>
+                                                <Button x:Name="btnCancelFetch" DockPanel.Dock="Right" Content="取消" Height="34"
+                                                        Style="{StaticResource ArkSecondaryButton}" Visibility="Collapsed" Click="CancelFetch_Click"/>
+                                                <Button x:Name="btnChooseDownloads" Content="选择下载" DockPanel.Dock="Right" Height="34" Margin="0,0,10,0"
+                                                        Style="{StaticResource ArkSecondaryButton}" Click="ChooseDownloads_Click"/>
 
-                                            <!-- 可双击的路径显示框 -->
-                                            <Border Grid.Column="0"
-                                                  Background="{StaticResource ArkBackgroundBrush}"
-                                                  BorderBrush="{StaticResource ArkBorderBrush}"
-                                                  CornerRadius="3"
-                                                  Height="30"
-                                                  Cursor="Hand"
-                                                  MouseLeftButtonDown="GamePath_DoubleClick" BorderThickness="1,1,1,1">
-                                                <TextBlock x:Name="txtGamePath"
-                                                         Text="未检测到游戏路径，双击选择..."
-                                                         FontSize="12"
-                                                         Foreground="{StaticResource ArkTextSecondaryBrush}"
-                                                         VerticalAlignment="Center"
-                                                         Margin="8,0"
-                                                         TextTrimming="CharacterEllipsis"/>
-                                            </Border>
-
-                                            <Button x:Name="btnDetectPath" Grid.Column="1"
-                                                  Content="自动检测" Width="80" Height="30"
-                                                  Margin="5,0,0,0" Background="{StaticResource ArkAccentBrush}"
-                                                  Foreground="White" FontSize="12"
-                                                  Click="BtnDetectPath_Click" Cursor="Hand">
-                                                <Button.Style>
-                                                    <Style TargetType="Button">
-                                                        <Setter Property="Template">
-                                                            <Setter.Value>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Border Background="{TemplateBinding Background}"
-                                                                          CornerRadius="3" Padding="8,6">
-                                                                        <ContentPresenter HorizontalAlignment="Center"
-                                                                                        VerticalAlignment="Center"/>
-                                                                    </Border>
-                                                                </ControlTemplate>
-                                                            </Setter.Value>
-                                                        </Setter>
-                                                        <Style.Triggers>
-                                                            <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter Property="Background" Value="#FF5AAFFF"/>
-                                                            </Trigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Button.Style>
+                                                <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="txtPatchVersion" Style="{StaticResource FooterSummary}"/>
+                                                    <TextBlock x:Name="txtPatchMessage" TextWrapping="Wrap" Style="{StaticResource FeedbackText}"/>
+                                                    <ProgressBar x:Name="patchProgress" Maximum="100" Margin="0,8,0,0" Visibility="Collapsed"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <DockPanel x:Name="localActions" Visibility="Collapsed">
+                                                <Button x:Name="btnInstall" Content="安装本地包" DockPanel.Dock="Right" Height="34" MinWidth="112"
+                                                        Style="{StaticResource ArkPrimaryButton}" Click="BtnInstall_Click" IsEnabled="False"/>
+                                                <Button Content="取消选择" DockPanel.Dock="Right" Height="34" Margin="0,0,10,0"
+                                                        Style="{StaticResource ArkSecondaryButton}" Click="ClearLocal_Click"/>
+                                                <TextBlock x:Name="txtSelectedFile" Style="{StaticResource FooterSummary}"
+                                                           Margin="0,0,12,0" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+                                            </DockPanel>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Row="1" Margin="0,12,0,12" Style="{StaticResource ArkCard}" Padding="14,10">
+                                <StackPanel>
+                                        <DockPanel>
+                                            <Button x:Name="btnRemovePatch" DockPanel.Dock="Right" Content="卸载汉化" Height="34"
+                                                    Margin="10,0,0,0" IsEnabled="False" Style="{StaticResource ArkDangerButton}" Click="RemovePatch_Click"/>
+                                            <TextBlock x:Name="txtInstalled" Text="正在核对游戏文件…" TextWrapping="Wrap" FontSize="12.5"
+                                                       VerticalAlignment="Center" Foreground="{DynamicResource ArkTextPrimaryBrush}"/>
+                                        </DockPanel>
+                                        <Border Height="1" Background="{DynamicResource ArkBorderBrush}" Margin="0,9"/>
+                                        <DockPanel x:Name="patchPathPanel">
+                                            <Button x:Name="btnDetectPath" DockPanel.Dock="Right" Content="自动检测" Margin="10,0,0,0"
+                                                    Style="{StaticResource ArkSecondaryButton}" Height="34" Click="BtnDetectPath_Click"/>
+                                            <Button Style="{StaticResource ArkSecondaryButton}" Padding="8,5" Click="SelectGamePath_Click"
+                                                    AutomationProperties.Name="选择游戏目录" ToolTip="{Binding Text,ElementName=txtGamePath}">
+                                                <TextBlock x:Name="txtGamePath" Text="选择游戏目录" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
                                             </Button>
-                                        </Grid>
+                                        </DockPanel>
                                     </StackPanel>
-                                </GroupBox>
-
-                                <!-- Patch Installation -->
-                                <GroupBox Header="补丁文件" Margin="0,0,0,10" Padding="10">
-                                    <StackPanel>
-                                        <TextBlock Text="汉化补丁压缩包：" Foreground="{StaticResource ArkTextPrimaryBrush}" Margin="0,0,0,5"/>
-                                        <Border x:Name="dropZone"
-                                              Height="118"
-                                              BorderBrush="{StaticResource ArkBorderStrongBrush}"
-                                              CornerRadius="10"
-                                              Background="{StaticResource ArkBackgroundBrush}"
-                                              AllowDrop="True"
-                                              Cursor="Hand"
-                                              Drop="DropZone_Drop"
-                                              DragEnter="DropZone_DragEnter"
-                                              DragLeave="DropZone_DragLeave"
-                                              MouseLeftButtonDown="DropZone_Click" BorderThickness="1">
-                                            <Border.RenderTransform>
-                                                <ScaleTransform ScaleX="1" ScaleY="1"/>
-                                            </Border.RenderTransform>
-                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                                <TextBlock Text="📁"
-                                                         FontSize="24"
-                                                         HorizontalAlignment="Center"
-                                                         Margin="0,0,0,5"/>
-                                                <TextBlock x:Name="txtDropHint"
-                                                         Text="双击选择文件 或 拖放ZIP到此处"
-                                                         Foreground="{StaticResource ArkTextSecondaryBrush}"
-                                                         FontSize="13"
-                                                         FontWeight="Bold"
-                                                         HorizontalAlignment="Center"/>
-                                                <TextBlock Text="支持 .zip 格式的汉化补丁包"
-                                                         Foreground="{StaticResource ArkTextMutedBrush}"
-                                                         FontSize="10"
-                                                         Margin="0,3,0,0"
-                                                         HorizontalAlignment="Center"/>
-                                            </StackPanel>
-                                        </Border>
-
-                                        <!-- Drop Zone with Double Click -->
-
-                                        <TextBlock x:Name="txtSelectedFile"
-                                                 Text="未选择文件"
-                                                 Foreground="{StaticResource ArkTextSecondaryBrush}"
-                                                 FontSize="11"
-                                                 Margin="0,10,0,0"
-                                                 TextWrapping="Wrap"/>
+                            </Border>
+                            <Expander x:Name="localExpander" Grid.Row="2" IsExpanded="True" Header="从本地 ZIP 安装"
+                                      Foreground="{DynamicResource ArkTextPrimaryBrush}" FontSize="13" FontWeight="SemiBold">
+                                <Grid Margin="0,6,0,0">
+                                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                    <Grid x:Name="manualPatchPanel" Grid.Row="0">
+                                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                    <Border x:Name="dropZone" BorderBrush="{DynamicResource ArkBorderStrongBrush}"
+                                            BorderThickness="1" CornerRadius="8" Background="{DynamicResource ArkSurfaceRaisedBrush}"
+                                            AllowDrop="True" Cursor="Hand" RenderTransformOrigin="0.5,0.5"
+                                            Drop="DropZone_Drop" DragEnter="DropZone_DragEnter" DragLeave="DropZone_DragLeave"
+                                            MouseLeftButtonDown="DropZone_Click" Focusable="True" KeyDown="DropZone_KeyDown"
+                                            AutomationProperties.Name="选择本地汉化压缩包">
+                                        <StackPanel VerticalAlignment="Center" Margin="10,0">
+                                            <Path Data="M4,14 V20 H20 V14 M12,16 V3 M6,9 L12,3 18,9"
+                                                  Stroke="{DynamicResource ArkSelectedTextBrush}" StrokeThickness="1.6"
+                                                  StrokeLineJoin="Round" HorizontalAlignment="Center"/>
+                                            <TextBlock x:Name="txtDropHint" Text="选择或拖入 ZIP 文件" HorizontalAlignment="Center"
+                                                       Foreground="{DynamicResource ArkTextPrimaryBrush}" Margin="0,6,0,0" FontWeight="SemiBold"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <DockPanel Grid.Row="1" Margin="0,6,0,0">
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="50" VerticalAlignment="Center">
+                                            <TextBlock x:Name="txtInstallStatus" Style="{StaticResource FeedbackText}" TextWrapping="Wrap"/>
+                                        </ScrollViewer>
+                                    </DockPanel>
+                                </Grid>
+                                <DockPanel Grid.Row="1" x:Name="installProgressPanel" Margin="0,6,0,0" Visibility="Collapsed">
+                                    <TextBlock x:Name="txtInstallProgress" DockPanel.Dock="Right" Text="0%" FontSize="11.5" Margin="8,0,0,0"/>
+                                    <ProgressBar x:Name="installProgressBar" Minimum="0" Maximum="100"/>
+                                </DockPanel>
+                                </Grid>
+                            </Expander>
+                        </Grid>
+                        <Grid x:Name="downloadPanel" Visibility="Collapsed">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <DockPanel Margin="0,0,0,12">
+                                <Button x:Name="btnDownloadBack" Content="返回安装" DockPanel.Dock="Right" Height="34"
+                                        Style="{StaticResource ArkSecondaryButton}" Click="DownloadBack_Click"/>
+                                <TextBlock Text="选择下载" VerticalAlignment="Center" Style="{StaticResource ArkSectionTitle}"/>
+                                <TextBlock Text="仅保存到本机，不修改游戏" Margin="14,0,0,0" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource ArkTextSecondaryBrush}"/>
+                            </DockPanel>
+                            <Border Grid.Row="1" Style="{StaticResource ArkCard}" Padding="12,0">
+                                <Grid>
+                                    <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                    <Grid x:Name="downloadHeader" HorizontalAlignment="Left" TextElement.Foreground="{DynamicResource ArkTextSecondaryBrush}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="36"/>
+                                            <ColumnDefinition Width="1.1*"/>
+                                            <ColumnDefinition Width="1.3*"/>
+                                            <ColumnDefinition Width="1.8*"/>
+                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="74"/>
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox x:Name="selectAllPatches" ToolTip="全选 / 清空" AutomationProperties.Name="全选补丁" Click="SelectAllPatches_Click"/>
+                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="补丁版本"/>
+                                        <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="类型"/>
+                                        <TextBlock Grid.Column="3" VerticalAlignment="Center" Text="组件名称"/>
+                                        <TextBlock Grid.Column="4" VerticalAlignment="Center" Text="大小"/>
+                                        <TextBlock Grid.Column="5" VerticalAlignment="Center" Text="本机状态"/>
+                                    </Grid>
+                                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <StackPanel x:Name="downloadRows"/>
+                                    </ScrollViewer>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="2" Style="{StaticResource ActionFooter}">
+                                <DockPanel>
+                                    <Button x:Name="btnDownloadSelected" Content="下载所选" DockPanel.Dock="Right" MinWidth="110"
+                                            Height="38" Style="{StaticResource ArkPrimaryButton}" Click="DownloadSelected_Click"/>
+                                    <Button x:Name="btnCancelBatch" Content="取消下载" DockPanel.Dock="Right" Visibility="Collapsed"
+                                            Height="38" Style="{StaticResource ArkSecondaryButton}" Click="CancelFetch_Click"/>
+                                    <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <TextBlock x:Name="batchSummary" Style="{StaticResource FooterSummary}"/>
+                                        <TextBlock x:Name="batchMessage" Style="{StaticResource FeedbackText}" TextWrapping="Wrap"/>
+                                        <ProgressBar x:Name="batchProgress" Maximum="100" Margin="0,6,0,0" Visibility="Collapsed"/>
                                     </StackPanel>
-                                </GroupBox>
-
-                                <!-- Installation Status -->
-                                <GroupBox Header="安装状态" Padding="10">
-                                    <StackPanel>
-                                        <Grid x:Name="installProgressPanel" Margin="0,0,0,12" Visibility="Collapsed">
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                            </Grid.RowDefinitions>
-                                            <Grid>
-                                                <TextBlock Text="补丁写入进度" FontSize="11"
-                                                           Foreground="{StaticResource ArkTextSecondaryBrush}"/>
-                                                <TextBlock x:Name="txtInstallProgress" Text="0%" FontSize="11"
-                                                           HorizontalAlignment="Right" Foreground="{StaticResource ArkSuccessBrush}"/>
-                                            </Grid>
-                                            <ProgressBar x:Name="installProgressBar" Grid.Row="1" Margin="0,7,0,0"
-                                                         Minimum="0" Maximum="100" Value="0"/>
-                                        </Grid>
-
-                                        <TextBlock x:Name="txtInstallStatus"
-                                                 Text="等待选择补丁文件..."
-                                                 Foreground="{StaticResource ArkTextPrimaryBrush}"
-                                                 FontSize="12"
-                                                 TextWrapping="Wrap"
-                                                 MinHeight="60"/>
-
-                                        <Button x:Name="btnInstall" Content="安装补丁"
-                                                Height="40" Margin="0,10,0,0"
-                                                Style="{StaticResource ArkPrimaryButton}"
-                                                FontSize="14" FontWeight="Bold"
-                                                Click="BtnInstall_Click" IsEnabled="False"/>
-                                    </StackPanel>
-                                </GroupBox>
-                            </StackPanel>
-                        </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                        </Grid>
                     </controls:RoundedTabItem>
                 </TabControl>
             </Grid>
         </Border>
-    </Border>
+    </Grid>
 </Window>

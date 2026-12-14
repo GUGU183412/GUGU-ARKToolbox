@@ -36,13 +36,10 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System" />
-    <Reference Include="System.Data" />
-    <Reference Include="System.Xml" />
     <Reference Include="Microsoft.CSharp" />
     <Reference Include="System.Core" />
-    <Reference Include="System.Xml.Linq" />
-    <Reference Include="System.Data.DataSetExtensions" />
     <Reference Include="System.Net.Http" />
+    <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Xaml">
       <RequiredTargetFramework>4.0</RequiredTargetFramework>
     </Reference>
@@ -67,6 +64,10 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
+    <Page Include="Themes\ArkDark.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="Themes\Generic.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -80,6 +81,32 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="PatchInstaller.cs" />
+    <Compile Include="PatchCatalog.cs" />
+    <Compile Include="PatchLibrary.cs" />
+    <Compile Include="PatchParts.cs" />
+    <Content Include="发布版本\GUGU汉化\Components\*.zip" Condition="'$(PreviewParts)' == 'true'">
+      <Link>Patches\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Compile Include="MainWindow.Patches.cs" />
+    <Compile Include="MainWindow.PatchDownloads.cs" />
+    <Compile Include="MainWindow.Environment.cs" />
+    <Compile Include="MainWindow.Markers.cs" />
+    <Compile Include="MarkerStore.cs" />
+    <Page Include="Maps\ResourceMap.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Compile Include="Maps\ResourceMap.xaml.cs">
+      <DependentUpon>ResourceMap.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Maps\ResourceChart.cs" />
+    <Compile Include="Maps\MapCache.cs" />
+    <Compile Include="Maps\MapManifest.cs" />
+    <Content Include="Patches\catalog.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Compile Include="ToolboxSettings.cs" />
     <Compile Include="RoundedTabItem.cs">
       <SubType>Code</SubType>
     </Compile>
@@ -101,4 +128,8 @@
     </Resource>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <Target Name="SetPreviewMapSource" AfterTargets="Build" Condition="'$(PreviewMaps)' == 'true'">
+    <WriteLinesToFile File="$(TargetDir)MapSource.txt" Lines="$(MSBuildProjectDirectory)\Maps\dragontopia-v1.gugumap"
+                      Encoding="UTF-8" Overwrite="true" />
+  </Target>
 </Project>

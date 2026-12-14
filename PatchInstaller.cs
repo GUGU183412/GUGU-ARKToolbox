@@ -240,8 +240,11 @@ namespace GuguToolbox
             string fontBackupPath = null;
             bool fontBackupCreated = false;
             bool fontInstallStarted = false;
+            bool retainBackup = false;
+            var removed = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
             int completedFiles = 0;
             int totalFiles = analysis.PatchFiles.Count + (analysis.FontDll == null ? 0 : 1);
+            List<string> writtenPatchPaths = new List<string>();
 
             try
             {
@@ -272,13 +275,23 @@ namespace GuguToolbox
                 {
                     Directory.CreateDirectory(paksFolder);
                     string rollbackPaksDirectory = Path.Combine(temporaryDirectory, "rollback", "Paks");
-                    BackupOldPatches(paksFolder, rollbackPaksDirectory);
-                    DeleteOldPatches(paksFolder, result);
+                    var backups = BackupOldPatches(paksFolder, rollbackPaksDirectory, stagedPatchFiles);
+                    foreach (var backup in backups)
+                    {
+                        File.Delete(backup.Key);
+                        removed.Add(backup.Key, backup.Value);
+                        result.DeletedFiles.Add(Path.GetFileName(backup.Key));
+                    }
 
                     foreach (KeyValuePair<string, string> patchFile in stagedPatchFiles)
                     {
                         string targetPath = Path.Combine(paksFolder, patchFile.Key);
-                        File.Copy(patchFile.Value, targetPath, true);
+                        using (var input = File.OpenRead(patchFile.Value))
+                        using (var output = new FileStream(targetPath,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                        {
+                            writtenPatchPaths.Add(targetPath);
+                            input.CopyTo(output);
+                        }
                         result.InstalledFiles.Add(patchFile.Key);
                         completedFiles++;
                         ReportProgress(reportProgress, completedFiles, totalFiles, patchFile.Key);
@@ -313,24 +326,40 @@ namespace GuguToolbox
 
                 return result;
             }
-            catch
+            catch (Exception failure)
             {
-                RestoreOldPatches(
-                    Path.Combine(gamePath, "ShooterGame", "Content", "Paks"),
-                    temporaryDirectory);
-                RestoreFontFile(
-                    fontTargetPath,
-                    fontRollbackPath,
-                    fontInstallStarted,
-                    fontBackupPath,
-                    fontBackupCreated);
+                // Never infer changes from a partially populated backup directory.
+                var errors = new List<Exception>();
+                foreach (var path in writtenPatchPaths)
+                {
+                    try { File.Delete(path); }
+                    catch (Exception ex) { errors.Add(ex); }
+                }
+                foreach (var original in removed)
+                {
+                    try { File.Copy(original.Value, original.Key, false); }
+                    catch (Exception ex) { errors.Add(ex); }
+                }
+                if (fontInstallStarted)
+                {
+                    try { RestoreFontFile(fontTargetPath, fontRollbackPath, fontInstallStarted, fontBackupPath, fontBackupCreated); }
+                    catch (Exception ex) { errors.Add(ex); }
+                }
+                if (errors.Count > 0)
+                {
+                    retainBackup = true;
+                    errors.Insert(0, failure);
+                    throw new IOException("回滚未完成，已保留备份目录 " + temporaryDirectory, new AggregateException(errors));
+                }
                 throw;
             }
             finally
             {
-                if (Directory.Exists(temporaryDirectory))
+                if (!retainBackup && Directory.Exists(temporaryDirectory))
                 {
-                    Directory.Delete(temporaryDirectory, true);
+                    try { Directory.Delete(temporaryDirectory, true); }
+                    catch (IOException ex) { System.Diagnostics.Trace.WriteLine(ex.Message); }
+                    catch (UnauthorizedAccessException ex) { System.Diagnostics.Trace.WriteLine(ex.Message); }
                 }
             }
         }
@@ -359,28 +388,14 @@ namespace GuguToolbox
             }
         }
 
-        private static void DeleteOldPatches(string paksFolder, PatchInstallationResult result)
+        private static bool IsPatchFileExtension(string filePath)
         {
-            foreach (string filePath in Directory.GetFiles(paksFolder))
-            {
-                string extension = Path.GetExtension(filePath);
-                if (!extension.Equals(".pak", StringComparison.OrdinalIgnoreCase) &&
-                    !extension.Equals(".ucas", StringComparison.OrdinalIgnoreCase) &&
-                    !extension.Equals(".utoc", StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                string stem = Path.GetFileNameWithoutExtension(filePath);
-                if (!IsTranslationPatchStem(stem))
-                {
-                    continue;
-                }
-
-                File.Delete(filePath);
-                result.DeletedFiles.Add(Path.GetFileName(filePath));
-            }
+            string extension = Path.GetExtension(filePath);
+            return extension.Equals(".pak", StringComparison.OrdinalIgnoreCase) ||
+                extension.Equals(".ucas", StringComparison.OrdinalIgnoreCase) ||
+                extension.Equals(".utoc", StringComparison.OrdinalIgnoreCase);
         }
+
 
         private static void ReportProgress(
             Action<PatchInstallProgress> reportProgress,
@@ -401,20 +416,19 @@ namespace GuguToolbox
             });
         }
 
-        private static Dictionary<string, string> BackupOldPatches(string paksFolder, string rollbackDirectory)
+        private static Dictionary<string, string> BackupOldPatches(string paksFolder, string rollbackDirectory,
+            IDictionary<string,string> staged)
         {
             Dictionary<string, string> backups = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (string filePath in Directory.GetFiles(paksFolder))
             {
-                string extension = Path.GetExtension(filePath);
-                if (!extension.Equals(".pak", StringComparison.OrdinalIgnoreCase) &&
-                    !extension.Equals(".ucas", StringComparison.OrdinalIgnoreCase) &&
-                    !extension.Equals(".utoc", StringComparison.OrdinalIgnoreCase))
+                if (!IsPatchFileExtension(filePath))
                 {
                     continue;
                 }
 
-                if (!IsTranslationPatchStem(Path.GetFileNameWithoutExtension(filePath)))
+                if (!IsTranslationPatchStem(Path.GetFileNameWithoutExtension(filePath)) &&
+                    !staged.ContainsKey(Path.GetFileName(filePath)))
                 {
                     continue;
                 }
@@ -427,27 +441,6 @@ namespace GuguToolbox
             return backups;
         }
 
-        private static void RestoreOldPatches(string paksFolder, string temporaryDirectory)
-        {
-            string rollbackDirectory = Path.Combine(temporaryDirectory, "rollback", "Paks");
-            if (!Directory.Exists(paksFolder) || !Directory.Exists(rollbackDirectory))
-            {
-                return;
-            }
-
-            foreach (string filePath in Directory.GetFiles(paksFolder))
-            {
-                if (IsTranslationPatchStem(Path.GetFileNameWithoutExtension(filePath)))
-                {
-                    File.Delete(filePath);
-                }
-            }
-
-            foreach (string rollbackPath in Directory.GetFiles(rollbackDirectory))
-            {
-                File.Copy(rollbackPath, Path.Combine(paksFolder, Path.GetFileName(rollbackPath)), true);
-            }
-        }
 
         private static void RestoreFontFile(
             string fontTargetPath,

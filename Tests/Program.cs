@@ -19,16 +19,42 @@ namespace GuguToolbox.PatchTests
             Run("install IoStore package", TestInstallIoStorePackage);
             Run("install legacy pak package", TestInstallLegacyPakPackage);
             Run("restore old patch after write failure", TestRestoreOldPatchAfterWriteFailure);
+            Run("clean up partial files on first install failure", TestCleanUpPartialFilesOnFirstInstallFailure);
+            Run("backup failure never deletes existing files", TestIncompleteBackup);
+            Run("rollback preserves custom filenames", TestCustomRollback);
+            Run("renamed managed ZIP and damaged cache", TestRenamedAndDamaged);
             Run("report installation progress", TestReportInstallationProgress);
             Run("reject invalid package before writes", TestRejectInvalidPackageBeforeWrites);
             Run("ark terminal theme contract", TestArkTerminalThemeContract);
             Run("ark terminal window composition", TestArkTerminalWindowComposition);
             Run("functional motion contract", TestFunctionalMotionContract);
             Run("release version alignment", TestReleaseVersionAlignment);
+            Run("toolbox settings persistence", TestToolboxSettingsPersistence);
+            Run("theme default, migration and persistence", TestThemePersistence);
+            Run("marker duplicate identity and preservation", TestMarkerDuplicates);
+            Run("marker import and empty restore", TestMarkerImport);
+            Run("marker backup and undo restore", TestMarkerUndo);
+            Run("legacy marker backups", TestLegacyMarkers);
+            Run("reject corrupted or stale marker changes", TestMarkerConflicts);
+            Run("require backup before marker edit", TestMarkerBackupRequired);
+            Run("resource map on demand and offline", TestMapCache);
+            Run("map download and interrupted stream", TestMapNetwork);
+            Run("map digest and old cache protection", TestMapIntegrity);
+            Run("managed patch catalog", TestPatchCatalog);
+            Run("partial releases, extra fonts and editions", TestPatchChoices);
+            Run("partial catalog updates preserve previous installs", TestPatchHistory);
+            Run("independent font and text download plan", TestComponentPlans);
+            Run("managed patch switch and rollback", TestManagedPatch);
+            Run("managed patch tampering and conflicts", TestPatchConflict);
 
             foreach (string zipPath in args)
             {
                 string capturedPath = zipPath;
+                if (Directory.Exists(capturedPath))
+                {
+                    Run("byte-identical component installs and font switches", () => TestComponents(capturedPath));
+                    continue;
+                }
                 Run("real archive " + Path.GetFileName(capturedPath), () => TestRealArchive(capturedPath));
             }
 
@@ -207,6 +233,156 @@ namespace GuguToolbox.PatchTests
             });
         }
 
+        private static void TestCleanUpPartialFilesOnFirstInstallFailure()
+        {
+            WithZip(new Dictionary<string, byte[]>
+            {
+                { "ShooterGame-Windows_P.pak", Bytes("new-pak") },
+                { "ShooterGame-Windows_P.ucas", Bytes("new-ucas") },
+                { "ShooterGame-Windows_P.utoc", Bytes("new-utoc") }
+            }, zipPath =>
+            {
+                string gamePath = Path.Combine(Path.GetDirectoryName(zipPath), "game");
+                string paksPath = Path.Combine(gamePath, "ShooterGame", "Content", "Paks");
+                Directory.CreateDirectory(paksPath);
+                WriteFile(Path.Combine(paksPath, "chinese_notes.txt"), "keep-me");
+                Directory.CreateDirectory(Path.Combine(paksPath, "ShooterGame-Windows_P.ucas"));
+
+                PatchPackageAnalysis analysis = PatchPackageAnalyzer.Analyze(zipPath);
+                bool failed = false;
+                try
+                {
+                    PatchPackageInstaller.Install(zipPath, gamePath, analysis);
+                }
+                catch (Exception)
+                {
+                    failed = true;
+                }
+
+                AssertTrue(failed, "destination collision on first install should fail");
+                AssertFileDoesNotExist(Path.Combine(paksPath, "ShooterGame-Windows_P.pak"));
+                AssertFileDoesNotExist(Path.Combine(paksPath, "ShooterGame-Windows_P.utoc"));
+                AssertFileContent(Path.Combine(paksPath, "chinese_notes.txt"), "keep-me");
+            });
+        }
+
+        private static void TestIncompleteBackup()
+        {
+            WithZip(new Dictionary<string,byte[]> { {Prefix+"pak",Bytes("new")} }, zip => {
+                var game=Path.GetDirectoryName(zip);
+                var folder=Path.Combine(game,"ShooterGame","Content","Paks");
+                Directory.CreateDirectory(folder);
+                string a=Path.Combine(folder,Prefix+"pak"), b=Path.Combine(folder,Prefix+"ucas");
+                WriteFile(a,"first");
+                WriteFile(b,"busy");
+                bool failed=false;
+                using(File.Open(b,FileMode.Open,FileAccess.Read,FileShare.Delete))
+                {
+                    try { PatchPackageInstaller.Install(zip,game,PatchPackageAnalyzer.Analyze(zip)); }
+                    catch(IOException) { failed=true; }
+                }
+                AssertTrue(failed,"incomplete backup must abort");
+                AssertFileContent(a,"first");
+                AssertFileContent(b,"busy");
+            });
+        }
+
+        private static void TestCustomRollback()
+        {
+            WithZip(new Dictionary<string,byte[]> { {"Custom.pak",Bytes("new")} }, zip => {
+                var game=Path.GetDirectoryName(zip);
+                var folder=Path.Combine(game,"ShooterGame","Content","Paks");
+                Directory.CreateDirectory(folder);
+                var custom=Path.Combine(folder,"Custom.pak");
+                WriteFile(custom,"existing");
+                bool failed=false;
+                try { PatchPackageInstaller.Install(zip,game,PatchPackageAnalyzer.Analyze(zip),
+                    progress=>{ throw new IOException("stop after write"); }); }
+                catch(IOException) { failed=true; }
+                AssertTrue(failed,"test reached write");
+                AssertFileContent(custom,"existing");
+            });
+        }
+
+        private static void TestRenamedAndDamaged()
+        {
+            WithManagedZip("sample", (zip,variant)=>{
+                AssertTrue(PatchCatalog.MatchLocalZip(zip,new[]{variant})==variant,"renamed archive keeps managed installer");
+                AssertTrue(PatchCatalog.Matches(variant,zip),"intact file");
+                var data=File.ReadAllBytes(zip);
+                data[0]^=1;
+                File.WriteAllBytes(zip,data);
+                File.SetLastWriteTimeUtc(zip, DateTime.UtcNow.AddMinutes(-5));
+                AssertFalse(PatchCatalog.Matches(variant,zip),"wrong hash with identical size");
+            });
+        }
+
+        private static void TestThemePersistence()
+        {
+            string path = Path.Combine(Path.GetTempPath(), "gugu-theme-" + Guid.NewGuid().ToString("N") + ".ini");
+            try
+            {
+                AssertFalse(ToolboxSettings.Load(path).DarkTheme, "first launch must be light");
+                File.WriteAllText(path, "RemoveFog=False");
+                var old = ToolboxSettings.Load(path);
+                AssertFalse(old.DarkTheme, "legacy settings must default to light");
+                old.DarkTheme = true;
+                old.Save(path);
+                var saved = ToolboxSettings.Load(path);
+                AssertTrue(saved.DarkTheme, "dark selection must survive restart");
+                AssertFalse(saved.RemoveFog, "theme must preserve environment settings");
+                saved.DarkTheme = false;
+                saved.Save(path);
+                AssertFalse(ToolboxSettings.Load(path).DarkTheme, "returning to light must persist");
+                File.WriteAllText(path, "DarkTheme=unknown");
+                AssertFalse(ToolboxSettings.Load(path).DarkTheme, "invalid preference should fall back to light");
+            }
+            finally { File.Delete(path); }
+        }
+
+        private static void TestToolboxSettingsPersistence()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "GuguToolboxSettingsTests", Guid.NewGuid().ToString("N"));
+            string settingsPath = Path.Combine(root, "settings.ini");
+
+            try
+            {
+                ToolboxSettings original = new ToolboxSettings
+                {
+                    GamePath = @"D:\SteamLibrary\steamapps\common\ARK Survival Ascended",
+                    ConfigFilePath = @"D:\SteamLibrary\GameUserSettings.ini",
+                    CustomPresetFolder = @"D:\Presets",
+                    IsKeyboardMode = false,
+                    KeyCode = 0x45,
+                    KeyName = "E",
+                    MouseButtonIndex = 1,
+                    ClickIntervalSeconds = 0.05,
+                    RemoveSomeLight = false,
+                    RemoveFog = true
+                };
+                original.Save(settingsPath);
+
+                ToolboxSettings loaded = ToolboxSettings.Load(settingsPath);
+                AssertTrue(loaded.GamePath == original.GamePath, "game path should round-trip");
+                AssertTrue(loaded.ConfigFilePath == original.ConfigFilePath, "config path should round-trip");
+                AssertTrue(loaded.CustomPresetFolder == original.CustomPresetFolder, "preset folder should round-trip");
+                AssertFalse(loaded.IsKeyboardMode, "mouse mode should round-trip");
+                AssertEqual(0x45, loaded.KeyCode, "key code should round-trip");
+                AssertTrue(loaded.KeyName == "E", "key name should round-trip");
+                AssertEqual(1, loaded.MouseButtonIndex, "mouse button index should round-trip");
+                AssertTrue(Math.Abs(loaded.ClickIntervalSeconds - 0.05) < 0.0001, "click interval should round-trip");
+                AssertFalse(loaded.RemoveSomeLight, "effect toggle should round-trip");
+                AssertTrue(loaded.RemoveFog, "effect toggle should round-trip");
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
         private static void TestReportInstallationProgress()
         {
             WithZip(new Dictionary<string, byte[]>
@@ -235,6 +411,152 @@ namespace GuguToolbox.PatchTests
             });
         }
 
+        private static void TestPatchCatalog()
+        {
+            var json = ReadSource(Path.Combine("Patches", "catalog.json"));
+            var package = PatchCatalog.Parse(json)[0];
+            var serializer = new System.Web.Script.Serialization.JavaScriptSerializer();
+            RejectInvalid(() => PatchCatalog.Parse(serializer.Serialize(new[]{package,package})));
+            RejectInvalid(() => PatchCatalog.Parse(json.Replace("GUGU-", "../GUGU-")));
+            package.Version="abc";
+            RejectInvalid(package.Validate);
+        }
+
+        private static void TestPatchHistory()
+        {
+            var serializer = new System.Web.Script.Serialization.JavaScriptSerializer();
+            var sample = PatchCatalog.Parse(ReadSource(Path.Combine("Patches","catalog.json")))[0];
+            var cache=Path.Combine(Path.GetTempPath(),"GuguCatalog-"+Guid.NewGuid().ToString("N"));
+            try
+            {
+                var first=serializer.Serialize(new[]{sample});
+                PatchCatalog.SaveCatalog(cache, first);
+                PatchCatalog.SaveCatalog(cache, first);
+                sample.Sha256=new string('a',64);
+                PatchCatalog.SaveCatalog(cache, serializer.Serialize(new[]{sample}));
+                sample.Font="Test";
+                sample.FontName="追加字体";
+                sample.File=$"GUGU-{sample.Version}-{sample.Edition}-Test.zip";
+                PatchCatalog.SaveCatalog(cache, serializer.Serialize(new[]{sample})+new string(' ',70000));
+                AssertEqual(3,Directory.GetFiles(cache).Length,"cache identical catalogs only once");
+                AssertEqual(3,System.Linq.Enumerable.Count(PatchCatalog.History(cache,cache)),"same version and replacement hashes preserved");
+            }
+            finally { if(Directory.Exists(cache)) Directory.Delete(cache,true); }
+        }
+
+        private static void RejectInvalid(Action action)
+        {
+            try { action(); }
+            catch (InvalidDataException) { return; }
+            throw new InvalidOperationException("invalid patch was accepted");
+        }
+
+        private static void TestPatchChoices()
+        {
+            var serializer = new System.Web.Script.Serialization.JavaScriptSerializer();
+            var first = PatchCatalog.Parse(ReadSource(Path.Combine("Patches","catalog.json")))[0];
+            first.Version="101.24.1";
+            first.Edition="Standard";
+            first.Font="Noto";
+            first.EditionName=first.FontName=null;
+            first.File="GUGU-101.24.1-Standard-Noto.zip";
+            string single = serializer.Serialize(new[] {first});
+            AssertEqual(1,PatchCatalog.Parse(single).Length,"standalone package");
+            string extra = single.Replace("101.24.1","101.100.2").Replace("Standard","Extra").Replace("Noto","Custom");
+            RejectInvalid(() => PatchCatalog.Parse(extra));
+            var item = serializer.Deserialize<PatchVariant[]>(extra)[0];
+            item.EditionName = "新汉化";
+            item.FontName = "新字体";
+            var sorted = PatchCatalog.Parse(serializer.Serialize(new[] {first,item}));
+            AssertTrue(sorted[0].Version == "101.100.2" && sorted[0].EditionLabel == "新汉化" &&
+                sorted[0].FontLabel == "新字体", "new identities and numeric version order");
+            item.Font = "../abc";
+            item.File = "GUGU-" + item.Version + "-Extra-../abc.zip";
+            RejectInvalid(() => PatchCatalog.Parse(serializer.Serialize(new[] {item})));
+            RejectInvalid(() => PatchCatalog.Parse("[]"));
+        }
+
+        private const string Prefix = "ShooterGame-Windows_P.";
+
+        private static void WithManagedZip(string pak, Action<string, PatchVariant> test)
+        {
+            var hashes = new Dictionary<string, string>();
+            var entries = new Dictionary<string, byte[]>();
+            foreach (string ext in PatchLibrary.Extensions)
+            {
+                byte[] data = Bytes(ext == "pak" ? pak : ext);
+                entries.Add(Prefix + ext, data);
+                using (var stream = new MemoryStream(data)) hashes.Add(ext, PatchCatalog.Digest(stream));
+            }
+            entries.Add("winhttp.dll", Bytes("ignore"));
+            WithZip(entries, path =>
+            {
+                var package = new PatchVariant {
+                    Version = "1.0", File = "GUGU-1.0-Standard-Noto.zip", Edition = "Standard",
+                    Font = "Noto", Size = new FileInfo(path).Length, Hashes = hashes
+                };
+                using (var input = File.OpenRead(path)) package.Sha256 = PatchCatalog.Digest(input);
+                test(path, package);
+            });
+        }
+
+        private static void TestManagedPatch()
+        {
+            WithManagedZip("first", (zip, first) => WithManagedZip("second", (other, second) =>
+            {
+                string game = Path.GetDirectoryName(zip);
+                var folder = Path.Combine(game, "ShooterGame", "Content", "Paks");
+                var dll = Path.Combine(game, "ShooterGame", "Binaries", "Win64", "winhttp.dll");
+                var unrelated = Path.Combine(folder, "Other-Chinese.pak");
+                WriteFile(unrelated, "keep");
+                WriteFile(dll, "original");
+                var known = new[] { first, second };
+                PatchLibrary.Change(game, null, first, zip);
+                AssertTrue(PatchLibrary.Inspect(game, known) == first, "identify original");
+                bool failed = false;
+                using (File.Open(Path.Combine(folder, Prefix + "utoc"), FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    try { PatchLibrary.Change(game, first, second, other); }
+                    catch (IOException) { failed = true; }
+                }
+                AssertTrue(failed, "locked third file should prevent switch");
+                AssertTrue(PatchLibrary.Inspect(game, known) == first, "restore first two files");
+                PatchLibrary.Change(game, first, second, other);
+                AssertTrue(PatchLibrary.Inspect(game, known) == second, "identify switch");
+                RejectInvalid(() => PatchLibrary.Change(game, first, null, null));
+                PatchLibrary.Change(game, second, null, null);
+                AssertTrue(PatchLibrary.Inspect(game, known) == null, "uninstalled");
+                AssertFileContent(dll, "original");
+                AssertFileContent(unrelated, "keep");
+            }));
+        }
+
+        private static void TestPatchConflict()
+        {
+            WithManagedZip("safe", (zip, package) =>
+            {
+                var game = Path.GetDirectoryName(zip);
+                var folder = Path.Combine(game, "ShooterGame", "Content", "Paks");
+                Directory.CreateDirectory(folder);
+                var pak = Path.Combine(folder, Prefix + "pak");
+                string sha = package.Sha256;
+                package.Sha256 = new string('0', 64);
+                RejectInvalid(() => PatchLibrary.Change(game, null, package, zip));
+                package.Sha256 = sha;
+                string hash = package.Hashes["ucas"];
+                package.Hashes["ucas"] = new string('0', 64);
+                RejectInvalid(() => PatchLibrary.Change(game, null, package, zip));
+                package.Hashes["ucas"] = hash;
+                AssertFileDoesNotExist(pak);
+                PatchLibrary.Change(game, null, package, zip);
+                WriteFile(pak, "foreign");
+                RejectInvalid(() => PatchLibrary.Change(game, package, null, null));
+                File.Delete(Path.Combine(folder, Prefix + "ucas"));
+                RejectInvalid(() => PatchLibrary.Change(game, null, package, zip));
+                AssertFileContent(pak, "foreign");
+            });
+        }
+
         private static void TestRealArchive(string zipPath)
         {
             if (!File.Exists(zipPath))
@@ -251,10 +573,12 @@ namespace GuguToolbox.PatchTests
                 PatchPackageAnalysis analysis = PatchPackageAnalyzer.Analyze(zipPath);
                 AssertTrue(analysis.IsValid, "real archive should be valid: " + analysis.ErrorMessage);
                 AssertEqual(3, analysis.PatchFiles.Count, "real archive should contain one complete IoStore group");
-                AssertTrue(analysis.FontDll != null, "real archive should contain winhttp.dll");
+                bool hasDll = analysis.FontDll != null;
+                if (Path.GetFileName(zipPath).StartsWith("GUGU-"))
+                    AssertTrue(!hasDll, "managed packages must not install DLLs");
 
                 PatchInstallationResult result = PatchPackageInstaller.Install(zipPath, gamePath, analysis);
-                AssertEqual(4, result.InstalledCount, "real archive should install four files");
+                AssertEqual(hasDll ? 4 : 3, result.InstalledCount, "unexpected installed file count");
 
                 string paksPath = Path.Combine(gamePath, "ShooterGame", "Content", "Paks");
                 foreach (PatchPackageEntry entry in analysis.PatchFiles)
@@ -262,8 +586,19 @@ namespace GuguToolbox.PatchTests
                     AssertNonEmptyFile(Path.Combine(paksPath, entry.FileName));
                 }
 
-                AssertNonEmptyFile(Path.Combine(gamePath, "ShooterGame", "Binaries", "Win64", "winhttp.dll"));
+                if (hasDll) AssertNonEmptyFile(Path.Combine(gamePath, "ShooterGame", "Binaries", "Win64", "winhttp.dll"));
                 AssertFileDoesNotExist(Path.Combine(gamePath, "教程详细使用说明文档.pdf"));
+                foreach (var package in PatchCatalog.Parse(ReadSource(Path.Combine("Patches", "catalog.json"))))
+                {
+                    if (package.File != Path.GetFileName(zipPath)) continue;
+                    var known = new[] { package };
+                    AssertTrue(PatchLibrary.Inspect(gamePath, known) == package, "identify manual install");
+                    PatchLibrary.Change(gamePath, package, null, null);
+                    PatchLibrary.Change(gamePath, null, package, zipPath);
+                    AssertTrue(PatchLibrary.Inspect(gamePath, known) == package, "identify managed install");
+                    PatchLibrary.Change(gamePath, package, null, null);
+                    AssertTrue(PatchLibrary.Inspect(gamePath, known) == null, "restore base game");
+                }
             }
             finally
             {

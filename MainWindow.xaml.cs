@@ -28,6 +28,9 @@ namespace GuguToolbox
         private static extern bool SetForegroundWindow(IntPtr hWnd);
 
         [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
         private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
         [DllImport("user32.dll")]
@@ -66,13 +69,18 @@ namespace GuguToolbox
         private const int WM_HOTKEY = 0x0312;
         private IntPtr _windowHandle;
 
-        // 连点器相关变量
-        private DispatcherTimer _clickTimer;
+        // 连点器相关变量（高精度后台线程 + Stopwatch）
+        private CancellationTokenSource _clickCts;
+        private Thread _clickThread;
+        private double _clickIntervalSeconds = 0.1;
         private bool _isClicking = false;
         private byte _currentKey = 0x41; // 默认 'A' 键
         
         // 长按功能相关变量
         private bool _isHolding = false;
+        private bool _holdingIsKeyboard = true;
+        private byte _holdingKey = 0x41;
+        private int _holdingMouseIndex = 0;
 
         // 汉化补丁相关变量
         private string _gamePath = "";
@@ -82,31 +90,20 @@ namespace GuguToolbox
         // 地图标记相关变量
         private string _configFilePath = "";
 
-        // Effect settings mapping
-        private Dictionary<string, string> effectCommands = new Dictionary<string, string>
-        {
-            { "DiffuseIndirect", "r.Lumen.DiffuseIndirect.Allow" },
-            { "WaterReflection", "r.Water.SingleLayer.Reflection" },
-            { "VolumetricFog", "r.VolumetricFog" },
-            { "Grass", "grass.Enable" },
-            { "DistanceFieldShadowing", "r.DistanceFieldShadowing" },
-            { "VolumetricCloud", "r.VolumetricCloud" },
-            { "WaterSingleLayer", "r.Water.SingleLayer" },
-            { "Fog", "r.fog" }
-        };
+        private readonly string _settingsPath;
 
-        public MainWindow()
+        public MainWindow() : this(ToolboxSettings.DefaultSettingsPath) { }
+
+        internal MainWindow(string settingsPath)
         {
+            _settingsPath = settingsPath;
             InitializeComponent();
-            
-            // 初始化连点器定时器
-            _clickTimer = new DispatcherTimer();
-            _clickTimer.Interval = TimeSpan.FromMilliseconds(100); // 0.1秒间隔
-            _clickTimer.Tick += ClickTimer_Tick;
+            InitializeEnvironment();
             
             // 注册单选按钮事件
             rbKeyboard.Checked += RbKeyboard_Checked;
             rbMouse.Checked += RbMouse_Checked;
+            cmbMouseButton.SelectionChanged += (s, e) => UpdateIntervalStatusText(_clickIntervalSeconds);
             
             // 注册全局热键
             this.Loaded += MainWindow_Loaded;
@@ -116,6 +113,10 @@ namespace GuguToolbox
         private void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
             PlayWindowEntrance();
+
+            // 恢复上次保存的本地配置
+            LoadUserSettings();
+            InitializePatches();
 
             // 获取窗口句柄
             var helper = new WindowInteropHelper(this);
@@ -145,24 +146,21 @@ namespace GuguToolbox
 
         private void MainWindow_Closed(object sender, EventArgs e)
         {
+            // 保存本地配置
+            SaveUserSettings();
+
             // 停止连点器
             if (_isClicking)
             {
-                _clickTimer.Stop();
+                StopClickingWorker();
+                _isClicking = false;
             }
             
-            // 停止长按
+            // 停止长按（释放快照按键，避免切换后卡键）
             if (_isHolding)
             {
-                if (rbKeyboard.IsChecked == true)
-                {
-                    keybd_event(_currentKey, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
-                }
-                else
-                {
-                    int selectedIndex = cmbMouseButton.SelectedIndex;
-                    SimulateMouseUp(selectedIndex);
-                }
+                ReleaseHeldInput();
+                _isHolding = false;
             }
             
             // 取消注册热键
@@ -218,16 +216,10 @@ namespace GuguToolbox
 
         private void CloseButton_Click(object sender, RoutedEventArgs e)
         {
-            // 完全退出程序
-            Application.Current.Shutdown();
+            Close();
         }
 
         private bool MotionEnabled => SystemParameters.ClientAreaAnimation;
-
-        private Brush ThemeBrush(string key)
-        {
-            return (Brush)FindResource(key);
-        }
 
         private void PlayWindowEntrance()
         {
@@ -239,7 +231,6 @@ namespace GuguToolbox
             }
 
             Shell.Opacity = 0;
-            ShellTranslate.Y = 12;
             Storyboard storyboard = ((Storyboard)FindResource("WindowEntranceStoryboard")).Clone();
             storyboard.Begin(this);
         }
@@ -296,86 +287,7 @@ namespace GuguToolbox
             });
         }
 
-        private void SelectAllButton_Click(object sender, RoutedEventArgs e)
-        {
-            // 全选所有复选框
-            chkRemoveSomeLight.IsChecked = true;
-            chkRemoveWaterSurface.IsChecked = true;
-            chkRemoveUnderwater.IsChecked = true;
-            chkRemoveVolumetricCloud.IsChecked = true;
-            chkRemoveWaterReflection.IsChecked = true;
-            chkCloseSomeTreeLight.IsChecked = true;
-            chkRemoveGroundGrass.IsChecked = true;
-            chkRemoveFog.IsChecked = true;
-        }
-
-        private void ClearAllButton_Click(object sender, RoutedEventArgs e)
-        {
-            // 清空所有复选框
-            chkRemoveSomeLight.IsChecked = false;
-            chkRemoveWaterSurface.IsChecked = false;
-            chkRemoveUnderwater.IsChecked = false;
-            chkRemoveVolumetricCloud.IsChecked = false;
-            chkRemoveWaterReflection.IsChecked = false;
-            chkCloseSomeTreeLight.IsChecked = false;
-            chkRemoveGroundGrass.IsChecked = false;
-            chkRemoveFog.IsChecked = false;
-        }
-
-        private void ApplyButton_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                // Build command string based on checked options
-                // 选中 = 关闭(0)，不选 = 开启(1)
-                List<string> commands = new List<string>();
-
-                // 去除一些光影
-                commands.Add($"{effectCommands["DiffuseIndirect"]} {(chkRemoveSomeLight.IsChecked == true ? 0 : 1)}");
-
-                // 除水表面
-                commands.Add($"{effectCommands["WaterSingleLayer"]} {(chkRemoveWaterSurface.IsChecked == true ? 0 : 1)}");
-
-                // 去除水下黑暗
-                commands.Add($"{effectCommands["VolumetricFog"]} {(chkRemoveUnderwater.IsChecked == true ? 0 : 1)}");
-
-                // 去除云层
-                commands.Add($"{effectCommands["VolumetricCloud"]} {(chkRemoveVolumetricCloud.IsChecked == true ? 0 : 1)}");
-
-                // 去除水面反光
-                commands.Add($"{effectCommands["WaterReflection"]} {(chkRemoveWaterReflection.IsChecked == true ? 0 : 1)}");
-
-                // 关闭一些树林光效
-                commands.Add($"{effectCommands["DistanceFieldShadowing"]} {(chkCloseSomeTreeLight.IsChecked == true ? 0 : 1)}");
-
-                // 去除地面一些杂草和小石头
-                commands.Add($"{effectCommands["Grass"]} {(chkRemoveGroundGrass.IsChecked == true ? 0 : 1)}");
-                
-                // 去除雾气
-                commands.Add($"{effectCommands["Fog"]} {(chkRemoveFog.IsChecked == true ? 0 : 1)}");
-
-                // 不再需要检查是否为空，因为总是会有命令
-
-                // Combine all commands with pipe separator
-                string fullCommand = string.Join("|", commands);
-
-                // Send commands to ARK game
-                bool success = SendCommandsToArk(fullCommand);
-
-                if (!success)
-                {
-                    MessageBox.Show("未找到ARK游戏窗口，请确保游戏正在运行！\n\n命令已复制到剪贴板，您可以手动粘贴到游戏控制台。", 
-                        "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    Clipboard.SetText(fullCommand);
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"发生错误：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        private bool SendCommandsToArk(string commands)
+        private async Task<bool> SendCommandsToArkAsync(string commands)
         {
             // Try to find ARK game window
             IntPtr arkWindow = FindArkWindow();
@@ -390,19 +302,22 @@ namespace GuguToolbox
                 // Bring ARK window to foreground
                 ShowWindow(arkWindow, SW_RESTORE);
                 SetForegroundWindow(arkWindow);
-                Thread.Sleep(200);
+                await Task.Delay(200);
 
                 // Open console with ~ key (波浪号键)
-                SendKey(VK_TILDE);
-                Thread.Sleep(150);
+                if (GetForegroundWindow() != arkWindow) return false;
+                await SendKeyAsync(VK_TILDE);
+                await Task.Delay(150);
 
                 // Send the command string
+                if (GetForegroundWindow() != arkWindow) return false;
                 System.Windows.Forms.SendKeys.SendWait(commands);
-                Thread.Sleep(150);
+                await Task.Delay(150);
 
                 // Press Enter to execute and close console
-                SendKey(VK_RETURN);
-                Thread.Sleep(200);  // 等待命令执行完成
+                if (GetForegroundWindow() != arkWindow) return false;
+                await SendKeyAsync(VK_RETURN);
+                await Task.Delay(200);
 
                 return true;
             }
@@ -447,10 +362,10 @@ namespace GuguToolbox
             return IntPtr.Zero;
         }
 
-        private void SendKey(byte keyCode)
+        private async Task SendKeyAsync(byte keyCode)
         {
             keybd_event(keyCode, 0, 0, UIntPtr.Zero);
-            Thread.Sleep(50);
+            await Task.Delay(50);
             keybd_event(keyCode, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
         }
 
@@ -460,12 +375,14 @@ namespace GuguToolbox
         {
             pnlKeyboard.Visibility = Visibility.Visible;
             pnlMouse.Visibility = Visibility.Collapsed;
+            UpdateIntervalStatusText(_clickIntervalSeconds);
         }
 
         private void RbMouse_Checked(object sender, RoutedEventArgs e)
         {
             pnlKeyboard.Visibility = Visibility.Collapsed;
             pnlMouse.Visibility = Visibility.Visible;
+            UpdateIntervalStatusText(_clickIntervalSeconds);
         }
 
         private void TxtKey_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -482,6 +399,7 @@ namespace GuguToolbox
             
             // 显示按键名称
             txtKey.Text = key.ToString();
+            UpdateIntervalStatusText(_clickIntervalSeconds);
         }
 
         private void BtnToggle_Click(object sender, RoutedEventArgs e)
@@ -494,46 +412,152 @@ namespace GuguToolbox
             ToggleHolding();
         }
         
+        private void ReleaseHeldInput()
+        {
+            if (_holdingIsKeyboard)
+            {
+                keybd_event(_holdingKey, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+            }
+            else
+            {
+                SimulateMouseUp(_holdingMouseIndex);
+            }
+        }
+
+        private void UpdateInputLockState()
+        {
+            bool unlocked = !_isHolding && !_isClicking;
+            rbKeyboard.IsEnabled = unlocked;
+            rbMouse.IsEnabled = unlocked;
+            txtKey.IsEnabled = unlocked;
+            cmbMouseButton.IsEnabled = unlocked;
+            UpdateIntervalStatusText(_clickIntervalSeconds);
+        }
+
         private void ToggleHolding()
         {
             _isHolding = !_isHolding;
             
             if (_isHolding)
             {
+                // 快照当前模式与按键，防止运行期间切换导致抬起事件丢失
+                _holdingIsKeyboard = rbKeyboard.IsChecked == true;
+                _holdingKey = _currentKey;
+                _holdingMouseIndex = cmbMouseButton.SelectedIndex;
+
                 // 开始长按
-                if (rbKeyboard.IsChecked == true)
+                if (_holdingIsKeyboard)
                 {
-                    // 键盘长按
-                    keybd_event(_currentKey, 0, 0, UIntPtr.Zero);
+                    keybd_event(_holdingKey, 0, 0, UIntPtr.Zero);
                 }
                 else
                 {
-                    // 鼠标长按
-                    int selectedIndex = cmbMouseButton.SelectedIndex;
-                    SimulateMouseDown(selectedIndex);
+                    SimulateMouseDown(_holdingMouseIndex);
                 }
                 
                 btnHold.Content = "停止长按 (F7)";
-                btnHold.Background = ThemeBrush("ArkDangerBrush");
+                btnHold.SetResourceReference(StyleProperty, "ArkStopButton");
             }
             else
             {
-                // 停止长按
-                if (rbKeyboard.IsChecked == true)
-                {
-                    // 键盘抬起
-                    keybd_event(_currentKey, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
-                }
-                else
-                {
-                    // 鼠标抬起
-                    int selectedIndex = cmbMouseButton.SelectedIndex;
-                    SimulateMouseUp(selectedIndex);
-                }
+                // 停止长按（释放快照按键）
+                ReleaseHeldInput();
                 
                 btnHold.Content = "启动长按 (F7)";
-                btnHold.Background = ThemeBrush("ArkInfoBrush");
+                btnHold.SetResourceReference(StyleProperty, "ArkSecondaryButton");
             }
+
+            UpdateInputLockState();
+        }
+
+        private void LoadUserSettings()
+        {
+            ToolboxSettings settings = ToolboxSettings.Load(_settingsPath);
+            ApplyTheme(settings.DarkTheme);
+
+            chkRemoveSomeLight.IsChecked = settings.RemoveSomeLight;
+            chkRemoveWaterSurface.IsChecked = settings.RemoveWaterSurface;
+            chkRemoveUnderwater.IsChecked = settings.RemoveUnderwater;
+            chkRemoveVolumetricCloud.IsChecked = settings.RemoveVolumetricCloud;
+            chkRemoveWaterReflection.IsChecked = settings.RemoveWaterReflection;
+            chkCloseSomeTreeLight.IsChecked = settings.CloseSomeTreeLight;
+            chkRemoveGroundGrass.IsChecked = settings.RemoveGroundGrass;
+            chkRemoveFog.IsChecked = settings.RemoveFog;
+            UpdateSelection();
+
+            _currentKey = settings.KeyCode;
+            txtKey.Text = string.IsNullOrWhiteSpace(settings.KeyName) ? "A" : settings.KeyName;
+            cmbMouseButton.SelectedIndex = settings.MouseButtonIndex;
+            rbKeyboard.IsChecked = settings.IsKeyboardMode;
+            rbMouse.IsChecked = !settings.IsKeyboardMode;
+
+            _clickIntervalSeconds = settings.ClickIntervalSeconds;
+            txtCustomInterval.Text = _clickIntervalSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            UpdateIntervalStatusText(_clickIntervalSeconds);
+
+            if (!string.IsNullOrWhiteSpace(settings.CustomPresetFolder) && Directory.Exists(settings.CustomPresetFolder))
+            {
+                _customPresetFolder = settings.CustomPresetFolder;
+            }
+
+            if (!string.IsNullOrWhiteSpace(settings.GamePath) && ValidateArkGamePath(settings.GamePath))
+            {
+                _gamePath = settings.GamePath;
+                txtGamePath.Text = _gamePath;
+                txtGamePath.SetResourceReference(TextBlock.ForegroundProperty, "ArkTextPrimaryBrush");
+            }
+
+            if (!string.IsNullOrWhiteSpace(settings.ConfigFilePath) && File.Exists(settings.ConfigFilePath))
+            {
+                LoadMarkerConfig(settings.ConfigFilePath);
+            }
+        }
+
+        private bool SaveUserSettings()
+        {
+            try
+            {
+                var settings = new ToolboxSettings
+                {
+                    DarkTheme = _darkTheme,
+                    GamePath = _gamePath ?? "",
+                    ConfigFilePath = _configFilePath ?? "",
+                    CustomPresetFolder = _customPresetFolder ?? "",
+                    IsKeyboardMode = rbKeyboard.IsChecked == true,
+                    KeyCode = _currentKey,
+                    KeyName = string.IsNullOrWhiteSpace(txtKey.Text) ? "A" : txtKey.Text.Trim(),
+                    MouseButtonIndex = Math.Max(0, cmbMouseButton.SelectedIndex),
+                    ClickIntervalSeconds = _clickIntervalSeconds,
+                    RemoveSomeLight = chkRemoveSomeLight.IsChecked == true,
+                    RemoveWaterSurface = chkRemoveWaterSurface.IsChecked == true,
+                    RemoveUnderwater = chkRemoveUnderwater.IsChecked == true,
+                    RemoveVolumetricCloud = chkRemoveVolumetricCloud.IsChecked == true,
+                    RemoveWaterReflection = chkRemoveWaterReflection.IsChecked == true,
+                    CloseSomeTreeLight = chkCloseSomeTreeLight.IsChecked == true,
+                    RemoveGroundGrass = chkRemoveGroundGrass.IsChecked == true,
+                    RemoveFog = chkRemoveFog.IsChecked == true
+                };
+                settings.Save(_settingsPath);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private void UpdateIntervalStatusText(double seconds)
+        {
+            intervalOne.IsChecked = seconds == 1;
+            intervalHalf.IsChecked = seconds == 0.5;
+            intervalFast.IsChecked = seconds == 0.1;
+            intervalTurbo.IsChecked = seconds == 0.01;
+            var state = _isHolding && _isClicking ? "长按和连点中" :
+                _isClicking ? "连点中" : _isHolding ? "长按中" : "待机";
+            string key = rbKeyboard.IsChecked == true ? txtKey.Text :
+                "鼠标" + (cmbMouseButton.SelectedItem as ComboBoxItem)?.Content;
+            string rate = seconds <= 1 ? $"每秒 {1.0 / seconds:0.##} 次" : $"每 {seconds:0.###} 秒 1 次";
+            txtIntervalStatus.Text = $"{state}  ·  {key}  ·  {rate}";
         }
 
         private void ToggleClicking()
@@ -542,31 +566,99 @@ namespace GuguToolbox
             
             if (_isClicking)
             {
-                _clickTimer.Start();
+                bool isKeyboard = rbKeyboard.IsChecked == true;
+                byte keyCode = _currentKey;
+                int mouseIndex = cmbMouseButton.SelectedIndex;
+                StartClickingWorker(isKeyboard, keyCode, mouseIndex, _clickIntervalSeconds);
                 btnToggle.Content = "暂停连点 (F8)";
-                btnToggle.Background = ThemeBrush("ArkDangerBrush");
+                btnToggle.SetResourceReference(StyleProperty, "ArkStopButton");
             }
             else
             {
-                _clickTimer.Stop();
+                StopClickingWorker();
                 btnToggle.Content = "启动连点 (F8)";
-                btnToggle.Background = ThemeBrush("ArkAccentBrush");
+                btnToggle.SetResourceReference(StyleProperty, "ArkPrimaryButton");
             }
+
+            UpdateInputLockState();
         }
 
-        private void ClickTimer_Tick(object sender, EventArgs e)
+        private void StartClickingWorker(bool isKeyboard, byte keyCode, int mouseIndex, double intervalSeconds)
         {
-            if (rbKeyboard.IsChecked == true)
+            StopClickingWorker();
+            _clickCts = new CancellationTokenSource();
+            CancellationToken token = _clickCts.Token;
+            long intervalTicks = Math.Max(1L, (long)Math.Round(intervalSeconds * Stopwatch.Frequency));
+
+            _clickThread = new Thread(() =>
             {
-                // 键盘连点
-                SimulateKeyPress(_currentKey);
-            }
-            else
+                Stopwatch sw = Stopwatch.StartNew();
+                long nextTick = 0;
+
+                while (!token.IsCancellationRequested)
+                {
+                    if (isKeyboard)
+                    {
+                        SimulateKeyPress(keyCode);
+                    }
+                    else
+                    {
+                        SimulateMouseClick(mouseIndex);
+                    }
+
+                    nextTick += intervalTicks;
+                    while (!token.IsCancellationRequested)
+                    {
+                        long remainingTicks = nextTick - sw.ElapsedTicks;
+                        if (remainingTicks <= 0)
+                        {
+                            break;
+                        }
+
+                        double remainingMs = remainingTicks * 1000.0 / Stopwatch.Frequency;
+                        if (remainingMs > 16.0)
+                        {
+                            if (token.WaitHandle.WaitOne((int)(remainingMs - 14.0)))
+                            {
+                                break;
+                            }
+                        }
+                        else
+                        {
+                            Thread.SpinWait(20);
+                        }
+                    }
+                }
+            })
             {
-                // 鼠标连点
-                int selectedIndex = cmbMouseButton.SelectedIndex;
-                SimulateMouseClick(selectedIndex);
+                IsBackground = true,
+                Name = "GuguAutoClicker"
+            };
+            _clickThread.Start();
+        }
+
+        private void StopClickingWorker()
+        {
+            if (_clickCts != null)
+            {
+                try
+                {
+                    _clickCts.Cancel();
+                }
+                catch { }
             }
+
+            if (_clickThread != null && _clickThread.IsAlive)
+            {
+                _clickThread.Join(300);
+            }
+
+            if (_clickCts != null)
+            {
+                _clickCts.Dispose();
+                _clickCts = null;
+            }
+            _clickThread = null;
         }
 
         private void SimulateKeyPress(byte keyCode)
@@ -626,84 +718,68 @@ namespace GuguToolbox
             }
         }
 
+        private int _testClicks;
+
         private void BtnTest_Click(object sender, RoutedEventArgs e)
         {
-            // 测试按钮被点击
-            btnTest.Content = "测试点击成功！";
+            testCount.Text = (++_testClicks).ToString();
+        }
+
+        private void ResetTest_Click(object sender, RoutedEventArgs e)
+        {
+            _testClicks = 0;
+            testCount.Text = "0";
+            txtTest.Clear();
+        }
+
+        private void Interval_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Enter) return;
+            e.Handled = true;
+            BtnSetCustom_Click(sender, e);
         }
 
         private void BtnSetCustom_Click(object sender, RoutedEventArgs e)
         {
-            // 自定义间隔设置
+            double value;
+            var format = System.Globalization.NumberStyles.AllowDecimalPoint;
             string input = txtCustomInterval.Text.Trim();
-            
-            // 尝试解析输入的数值
-            if (double.TryParse(input, out double seconds))
+            if ((!double.TryParse(input, format, System.Globalization.CultureInfo.InvariantCulture, out value) &&
+                 !double.TryParse(input, format, System.Globalization.CultureInfo.CurrentCulture, out value)) ||
+                !(value >= 0.01 && value <= 100))
             {
-                // 验证范围：0.01 到 100 秒
-                if (seconds >= 0.01 && seconds <= 100)
-                {
-                    // 设置定时器间隔（转换为毫秒）
-                    _clickTimer.Interval = TimeSpan.FromSeconds(seconds);
-                    
-                    // 计算每秒点击次数
-                    double clicksPerSecond = 1.0 / seconds;
-                    string frequency;
-                    
-                    if (clicksPerSecond >= 1)
-                    {
-                        frequency = $"每秒{clicksPerSecond:F1}次";
-                    }
-                    else
-                    {
-                        double secondsPerClick = 1.0 / clicksPerSecond;
-                        frequency = $"每{secondsPerClick:F1}秒1次";
-                    }
-                    
-                    // 更新状态显示
-                    txtIntervalStatus.Text = $"当前间隔：{seconds}秒（{frequency}）";
-                    
-                    MessageBox.Show($"自定义间隔设置成功！\n\n间隔：{seconds}秒\n频率：{frequency}", 
-                        "设置成功", MessageBoxButton.OK, MessageBoxImage.Information);
-                }
-                else
-                {
-                    MessageBox.Show("间隔时间超出范围！\n\n请输入 0.01 到 100 之间的数值。\n\n示例：\n• 0.01 = 极速（每秒100次）\n• 0.1 = 快速（每秒10次）\n• 1 = 正常（每秒1次）\n• 5 = 慢速（每5秒1次）", 
-                        "输入错误", MessageBoxButton.OK, MessageBoxImage.Warning);
-                }
+                intervalError.Text = "请输入 0.01 至 100 秒之间的数值。";
+                return;
             }
-            else
-            {
-                MessageBox.Show("输入格式错误！\n\n请输入有效的数字。\n\n正确示例：\n• 0.1（快速）\n• 1（正常）\n• 5（慢速）\n• 0.01（极速）", 
-                    "输入错误", MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
+            SetClickInterval(value);
         }
 
-        private void BtnHighSpeed_Click(object sender, RoutedEventArgs e)
+        private void Interval_Click(object sender, RoutedEventArgs e)
         {
-            // 高速模式：0.1秒间隔
-            _clickTimer.Interval = TimeSpan.FromMilliseconds(100);
-            txtCustomInterval.Text = "0.1";
-            txtIntervalStatus.Text = "当前间隔：0.1秒（每秒10次）";
-            MessageBox.Show("已切换到高速模式\n\n间隔：0.1秒\n频率：每秒10次", 
-                "模式切换", MessageBoxButton.OK, MessageBoxImage.Information);
+            SetClickInterval(sender == intervalOne ? 1 : sender == intervalHalf ? 0.5 : sender == intervalFast ? 0.1 : 0.01);
         }
 
-        private void BtnUltraSpeed_Click(object sender, RoutedEventArgs e)
+        private void SetClickInterval(double seconds)
         {
-            // 极速模式：0.01秒间隔
-            _clickTimer.Interval = TimeSpan.FromMilliseconds(10);
-            txtCustomInterval.Text = "0.01";
-            txtIntervalStatus.Text = "当前间隔：0.01秒（每秒100次）";
-            MessageBox.Show("已切换到极速模式\n\n间隔：0.01秒\n频率：每秒100次", 
-                "模式切换", MessageBoxButton.OK, MessageBoxImage.Information);
+            intervalError.Text = "";
+            _clickIntervalSeconds = seconds;
+            txtCustomInterval.Text = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            UpdateIntervalStatusText(seconds);
+            if (_isClicking)
+                StartClickingWorker(rbKeyboard.IsChecked == true, _currentKey, cmbMouseButton.SelectedIndex, seconds);
+        }
+
+        private void DropZone_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Space && e.Key != Key.Enter) return;
+            e.Handled = true;
+            DropZone_Click(sender, null);
         }
 
         // ===== 汉化补丁安装功能实现 =====
 
-        private void GamePath_DoubleClick(object sender, MouseButtonEventArgs e)
+        private void SelectGamePath_Click(object sender, RoutedEventArgs e)
         {
-            // 双击游戏路径框，打开文件夹选择对话框
             var dialog = new System.Windows.Forms.FolderBrowserDialog
             {
                 Description = "请选择ARK游戏安装目录",
@@ -715,13 +791,13 @@ namespace GuguToolbox
                 string selectedPath = dialog.SelectedPath;
                 
                 // 验证是否是有效的ARK游戏目录
-                if (Directory.Exists(Path.Combine(selectedPath, "ShooterGame")))
+                if (ValidateArkGamePath(selectedPath))
                 {
+                    ClearLocalSelection();
                     _gamePath = selectedPath;
                     txtGamePath.Text = selectedPath;
-                    txtGamePath.Foreground = ThemeBrush("ArkTextPrimaryBrush");
-                    MessageBox.Show($"游戏路径设置成功！\n\n路径：{selectedPath}", 
-                        "成功", MessageBoxButton.OK, MessageBoxImage.Information);
+                    txtGamePath.SetResourceReference(TextBlock.ForegroundProperty, "ArkTextPrimaryBrush");
+                    ReloadPatches();
                 }
                 else
                 {
@@ -733,7 +809,6 @@ namespace GuguToolbox
 
         private void DropZone_Click(object sender, MouseButtonEventArgs e)
         {
-            // 双击拖放区域，打开文件选择对话框
             var dialog = new Microsoft.Win32.OpenFileDialog
             {
                 Title = "选择汉化补丁压缩包",
@@ -750,20 +825,23 @@ namespace GuguToolbox
 
         private void BtnDetectPath_Click(object sender, RoutedEventArgs e)
         {
-            txtInstallStatus.Text = "正在检测游戏路径...";
+            ClearLocalSelection();
+            txtPatchMessage.Text = "正在检测游戏路径…";
             string detectedPath = DetectArkGamePath();
             
             if (!string.IsNullOrEmpty(detectedPath))
             {
                 _gamePath = detectedPath;
                 txtGamePath.Text = detectedPath;
-                txtInstallStatus.Text = "游戏路径检测成功！";
+                txtGamePath.SetResourceReference(TextBlock.ForegroundProperty, "ArkTextPrimaryBrush");
             }
             else
             {
+                _gamePath = "";
                 txtGamePath.Text = "未检测到游戏路径";
-                txtInstallStatus.Text = "未能自动检测到游戏路径，请手动选择游戏目录。";
+
             }
+            ReloadPatches();
         }
 
 
@@ -796,12 +874,10 @@ namespace GuguToolbox
 
         private void AnimateDropZone(bool isActive, bool accepted = false)
         {
-            string borderKey = isActive ? "ArkAccentBrush" : accepted ? "ArkSuccessBrush" : "ArkBorderStrongBrush";
-            dropZone.BorderBrush = ThemeBrush(borderKey);
-            dropZone.Background = isActive
-                ? new SolidColorBrush(Color.FromRgb(32, 42, 38))
-                : ThemeBrush("ArkBackgroundBrush");
-            txtDropHint.Foreground = ThemeBrush(isActive ? "ArkAccentBrush" : accepted ? "ArkSuccessBrush" : "ArkTextSecondaryBrush");
+            string borderKey = isActive ? "ArkAccentBrush" : accepted ? "ArkTextPrimaryBrush" : "ArkBorderStrongBrush";
+            dropZone.SetResourceReference(Border.BorderBrushProperty, borderKey);
+            dropZone.SetResourceReference(Border.BackgroundProperty, isActive ? "ArkSurfaceHoverBrush" : "ArkSurfaceRaisedBrush");
+            txtDropHint.SetResourceReference(TextBlock.ForegroundProperty, isActive || accepted ? "ArkTextPrimaryBrush" : "ArkTextSecondaryBrush");
 
             ScaleTransform scale = dropZone.RenderTransform as ScaleTransform;
             if (scale == null)
@@ -827,6 +903,7 @@ namespace GuguToolbox
 
         private async void BtnInstall_Click(object sender, RoutedEventArgs e)
         {
+            if (_patchBusy) return;
             if (string.IsNullOrEmpty(_gamePath))
             {
                 MessageBox.Show("请先检测或选择游戏路径！", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -841,22 +918,34 @@ namespace GuguToolbox
 
             try
             {
-                btnInstall.IsEnabled = false;
-                await InstallPatchAsync();
+                SetPatchBusy(true);
+                PatchLibrary.RequireGameClosed();
+                var package = await Task.Run(() => PatchCatalog.MatchLocalZip(_selectedPatchFile, _known));
+                if (package == null)
+                {
+                    await InstallPatchAsync();
+                }
+                else
+                {
+                    txtInstallStatus.Text = "正在校验并安装 " + package.Label();
+                    await Task.Run(() => PatchLibrary.Change(_gamePath, _installed, package, _selectedPatchFile));
+                }
+                ClearLocalSelection();
+                txtPatchMessage.Text = "本地安装完成，重启游戏后生效。";
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"安装失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                 txtInstallStatus.Text = $"安装失败：{ex.Message}";
-                installProgressBar.Foreground = ThemeBrush("ArkDangerBrush");
+                installProgressBar.SetResourceReference(Control.ForegroundProperty, "ArkDangerBrush");
                 txtInstallProgress.Text = "安装失败";
-                txtInstallProgress.Foreground = ThemeBrush("ArkDangerBrush");
+                txtInstallProgress.SetResourceReference(TextBlock.ForegroundProperty, "ArkDangerBrush");
             }
             finally
             {
-                btnInstall.IsEnabled = _selectedPatchAnalysis != null &&
-                    _selectedPatchAnalysis.IsValid &&
-                    !string.IsNullOrEmpty(_gamePath);
+                await IdentifyAsync(true);
+                SetPatchBusy(false);
+                if (_patchConflict) txtPatchMessage.Text = Hint();
             }
         }
 
@@ -966,11 +1055,7 @@ namespace GuguToolbox
 
         private void ProcessPatchFile(string filePath)
         {
-            AnimateDropZone(false);
-            _selectedPatchFile = "";
-            _selectedPatchAnalysis = null;
-            btnInstall.IsEnabled = false;
-            installProgressPanel.Visibility = Visibility.Collapsed;
+            ClearLocalSelection();
             installProgressBar.BeginAnimation(ProgressBar.ValueProperty, null);
             installProgressBar.Value = 0;
             txtInstallProgress.Text = "0%";
@@ -978,8 +1063,7 @@ namespace GuguToolbox
             // 首先检查是否已选择游戏路径
             if (string.IsNullOrEmpty(_gamePath))
             {
-                MessageBox.Show("请先选择游戏路径！\n\n提示：双击上方的游戏路径文本框可以手动选择路径。", 
-                    "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+                txtInstallStatus.Text = "请先选择游戏目录。";
                 return;
             }
             
@@ -991,11 +1075,11 @@ namespace GuguToolbox
 
             if (!Path.GetExtension(filePath).Equals(".zip", StringComparison.OrdinalIgnoreCase))
             {
-                MessageBox.Show("请选择ZIP格式的压缩包！", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+                txtInstallStatus.Text = "请选择 ZIP 文件。";
                 return;
             }
 
-            txtSelectedFile.Text = $"已选择：{Path.GetFileName(filePath)}";
+            txtSelectedFile.Text = Path.GetFileName(filePath);
 
             // 分析压缩包内容
             try
@@ -1005,29 +1089,24 @@ namespace GuguToolbox
                 int ucasCount = analysis.PatchFiles.Count(file => file.Extension == ".ucas");
                 int utocCount = analysis.PatchFiles.Count(file => file.Extension == ".utoc");
 
-                StringBuilder info = new StringBuilder("压缩包内容：\n");
-                if (pakCount > 0)
-                    info.AppendLine($"✓ 汉化补丁文件 (.pak)：{pakCount}");
-                if (ucasCount > 0)
-                    info.AppendLine($"✓ IoStore 数据文件 (.ucas)：{ucasCount}");
-                if (utocCount > 0)
-                    info.AppendLine($"✓ IoStore 索引文件 (.utoc)：{utocCount}");
-                if (analysis.FontDll != null)
-                    info.AppendLine("✓ 字体补丁文件 (winhttp.dll)：1");
-
                 if (!analysis.IsValid)
                 {
-                    info.AppendLine("⚠ 补丁包校验失败：");
-                    info.Append(analysis.ErrorMessage);
-                    txtInstallStatus.Text = info.ToString();
+                    txtInstallStatus.Text = analysis.ErrorMessage;
                     AnimateDropZone(false);
                     return;
                 }
 
                 _selectedPatchFile = filePath;
                 _selectedPatchAnalysis = analysis;
-                info.Append("\n准备就绪，可以安装！");
-                txtInstallStatus.Text = info.ToString();
+                txtDropHint.Text = "更换 ZIP 文件";
+                localActions.Visibility = Visibility.Visible;
+                catalogActions.Visibility = Visibility.Collapsed;
+                var parts = new List<string>();
+                if (pakCount > 0) parts.Add($"{pakCount} PAK");
+                if (ucasCount > 0) parts.Add($"{ucasCount} UCAS");
+                if (utocCount > 0) parts.Add($"{utocCount} UTOC");
+                if (analysis.FontDll != null) parts.Add("包含 winhttp.dll，仅安装可信来源");
+                txtInstallStatus.Text = string.Join("  ·  ", parts);
                 btnInstall.IsEnabled = !string.IsNullOrEmpty(_gamePath);
                 AnimateDropZone(false, true);
             }
@@ -1043,8 +1122,8 @@ namespace GuguToolbox
         {
             txtInstallStatus.Text = "正在安装补丁...\n";
             installProgressPanel.Visibility = Visibility.Visible;
-            installProgressBar.Foreground = ThemeBrush("ArkSuccessBrush");
-            txtInstallProgress.Foreground = ThemeBrush("ArkSuccessBrush");
+            installProgressBar.SetResourceReference(Control.ForegroundProperty, "ArkSuccessBrush");
+            txtInstallProgress.SetResourceReference(TextBlock.ForegroundProperty, "ArkSuccessBrush");
             UpdateInstallProgress(0);
             PatchPackageAnalysis analysis = _selectedPatchAnalysis ??
                 PatchPackageAnalyzer.Analyze(_selectedPatchFile);
@@ -1115,73 +1194,6 @@ namespace GuguToolbox
         // ==================== 地图标记功能 ====================
 
         /// <summary>
-        /// 检测游戏配置文件路径
-        /// </summary>
-        private void BtnDetectConfig_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                txtConfigStatus.Text = "⏳ 正在读取配置文件...";
-                txtConfigStatus.Foreground = new SolidColorBrush(Color.FromRgb(0x66, 0x66, 0x66));
-                txtMarkerStatus.Text = "正在检测配置文件...";
-                txtMarkerStatus.Foreground = new SolidColorBrush(Color.FromRgb(0x66, 0x66, 0x66));
-                
-                // 先检测游戏路径
-                string gamePath = DetectArkGamePath();
-                
-                if (!string.IsNullOrEmpty(gamePath))
-                {
-                    // 从游戏路径构建配置文件路径
-                    string configPath = Path.Combine(gamePath, "ShooterGame", "Saved", "Config", "Windows", "GameUserSettings.ini");
-                    
-                    if (File.Exists(configPath))
-                    {
-                        _configFilePath = configPath;
-                        
-                        // 读取并显示当前标记数量
-                        int markerCount = GetCurrentMarkerCount(configPath);
-                        txtCurrentMarkers.Text = $"当前标记数量：{markerCount} 个";
-                        
-                        // 更新状态显示
-                        txtConfigStatus.Text = $"✅ 配置文件已读取（{markerCount} 个标记）";
-                        txtConfigStatus.Foreground = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
-                        txtMarkerStatus.Text = $"✓ 配置文件读取成功！可以进行预设操作。";
-                        txtMarkerStatus.Foreground = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
-                        return;
-                    }
-                }
-                
-                // 如果游戏路径检测失败，尝试直接搜索配置文件
-                string detectedConfig = DetectConfigFile();
-                if (!string.IsNullOrEmpty(detectedConfig))
-                {
-                    _configFilePath = detectedConfig;
-                    
-                    int markerCount = GetCurrentMarkerCount(detectedConfig);
-                    txtCurrentMarkers.Text = $"当前标记数量：{markerCount} 个";
-                    
-                    txtConfigStatus.Text = $"✅ 配置文件已读取（{markerCount} 个标记）";
-                    txtConfigStatus.Foreground = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
-                    txtMarkerStatus.Text = $"✓ 配置文件读取成功！可以进行预设操作。";
-                    txtMarkerStatus.Foreground = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
-                }
-                else
-                {
-                    txtConfigStatus.Text = "❌ 未找到配置文件";
-                    txtConfigStatus.Foreground = new SolidColorBrush(Color.FromRgb(0xF4, 0x43, 0x36));
-                    txtMarkerStatus.Text = "✗ 未找到配置文件，请点击上方状态框手动选择。";
-                    txtMarkerStatus.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x98, 0x00));
-                }
-            }
-            catch (Exception ex)
-            {
-                txtConfigStatus.Text = "❌ 读取失败";
-                txtConfigStatus.Foreground = new SolidColorBrush(Color.FromRgb(0xF4, 0x43, 0x36));
-                MessageBox.Show($"读取配置文件时出错：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        /// <summary>
         /// 直接检测配置文件（备用方法）
         /// </summary>
         private string DetectConfigFile()
@@ -1219,60 +1231,6 @@ namespace GuguToolbox
         }
 
         /// <summary>
-        /// 获取当前配置文件中的标记数量
-        /// </summary>
-        private int GetCurrentMarkerCount(string configPath)
-        {
-            try
-            {
-                string[] lines = File.ReadAllLines(configPath);
-                int count = 0;
-                
-                // 每行一个 SavedMinimapMarks= 就是一个标记
-                foreach (string line in lines)
-                {
-                    if (line.Trim().StartsWith("SavedMinimapMarks="))
-                    {
-                        count++;
-                    }
-                }
-                
-                return count;
-            }
-            catch { }
-            
-            return 0;
-        }
-
-        /// <summary>
-        /// 手动选择配置文件（点击状态框或提示文本）
-        /// </summary>
-        private void TxtConfigPath_MouseDoubleClick(object sender, MouseButtonEventArgs e)
-        {
-            var dialog = new OpenFileDialog
-            {
-                Title = "选择游戏配置文件",
-                Filter = "配置文件 (GameUserSettings.ini)|GameUserSettings.ini|所有文件 (*.*)|*.*",
-                FileName = "GameUserSettings.ini"
-            };
-
-            if (dialog.ShowDialog() == true)
-            {
-                _configFilePath = dialog.FileName;
-                
-                // 读取标记数量
-                int markerCount = GetCurrentMarkerCount(_configFilePath);
-                txtCurrentMarkers.Text = $"当前标记数量：{markerCount} 个";
-                
-                // 更新状态显示
-                txtConfigStatus.Text = $"✅ 配置文件已读取（{markerCount} 个标记）";
-                txtConfigStatus.Foreground = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
-                txtMarkerStatus.Text = "✓ 配置文件读取成功！可以进行预设操作。";
-                txtMarkerStatus.Foreground = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
-            }
-        }
-
-        /// <summary>
         /// 导出预设 - 将当前标记导出为文件
         /// </summary>
         private void BtnExportPreset_Click(object sender, RoutedEventArgs e)
@@ -1286,7 +1244,7 @@ namespace GuguToolbox
                 }
 
                 // 读取当前标记
-                string currentMarkers = GetCurrentMarkersValue(_configFilePath);
+                string currentMarkers = MarkerStore.Load(_configFilePath).Export();
                 if (string.IsNullOrEmpty(currentMarkers))
                 {
                     MessageBox.Show("当前没有地图标记可导出！", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -1304,8 +1262,8 @@ namespace GuguToolbox
                 if (dialog.ShowDialog() == true)
                 {
                     File.WriteAllText(dialog.FileName, currentMarkers);
-                    txtMarkerStatus.Text = $"✓ 导出成功！\n文件：{dialog.FileName}";
-                    txtMarkerStatus.Foreground = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
+                    txtMarkerStatus.Text = $"已导出 {Path.GetFileName(dialog.FileName)}";
+                    txtMarkerStatus.SetResourceReference(TextBlock.ForegroundProperty, "ArkTextPrimaryBrush");
                     MessageBox.Show($"地图标记已成功导出到：\n{dialog.FileName}", "成功", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
             }
@@ -1315,325 +1273,8 @@ namespace GuguToolbox
             }
         }
 
-        /// <summary>
-        /// 添加标记 - 在现有标记基础上添加新标记
-        /// </summary>
-        private void BtnAddMarkers_Click(object sender, RoutedEventArgs e)
-        {
-            AddMarkersFromFile();
-        }
-
-        /// <summary>
-        /// 替换预设 - 完全替换当前标记
-        /// </summary>
-        private void BtnReplacePreset_Click(object sender, RoutedEventArgs e)
-        {
-            ReplaceMarkersFromFile("替换预设");
-        }
-
-        /// <summary>
-        /// 从文件替换标记的通用方法
-        /// </summary>
-        private void ReplaceMarkersFromFile(string operationName)
-        {
-            try
-            {
-                if (string.IsNullOrEmpty(_configFilePath) || !File.Exists(_configFilePath))
-                {
-                    MessageBox.Show("请先检测配置文件！", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-
-                // 选择预设文件
-                var dialog = new OpenFileDialog
-                {
-                    Title = $"{operationName} - 选择预设文件",
-                    Filter = "文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*"
-                };
-
-                if (dialog.ShowDialog() != true) return;
-
-                string presetContent = File.ReadAllText(dialog.FileName).Trim();
-                if (string.IsNullOrEmpty(presetContent))
-                {
-                    MessageBox.Show("预设文件为空！", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-
-                // 备份并写入
-                string backupPath = _configFilePath + ".backup";
-                File.Copy(_configFilePath, backupPath, true);
-
-                UpdateConfigMarkers(_configFilePath, presetContent, false);
-
-                int newCount = GetCurrentMarkerCount(_configFilePath);
-                txtCurrentMarkers.Text = $"当前标记数量：{newCount} 个";
-                txtMarkerStatus.Text = $"✓ {operationName}成功！\n新标记数量：{newCount} 个\n备份：{backupPath}";
-                txtMarkerStatus.Foreground = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
-
-                MessageBox.Show($"{operationName}成功！\n\n新标记数量：{newCount} 个\n已备份原配置\n\n请重启游戏查看效果。",
-                    "成功", MessageBoxButton.OK, MessageBoxImage.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"{operationName}失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        /// <summary>
-        /// 从文件添加标记
-        /// </summary>
-        private void AddMarkersFromFile()
-        {
-            try
-            {
-                if (string.IsNullOrEmpty(_configFilePath) || !File.Exists(_configFilePath))
-                {
-                    MessageBox.Show("请先检测配置文件！", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-
-                var dialog = new OpenFileDialog
-                {
-                    Title = "添加标记 - 选择预设文件",
-                    Filter = "文本文件 (*.txt)|*.txt|所有文件 (*.*)|*.*"
-                };
-
-                if (dialog.ShowDialog() != true) return;
-
-                string newMarkers = File.ReadAllText(dialog.FileName).Trim();
-                if (string.IsNullOrEmpty(newMarkers))
-                {
-                    MessageBox.Show("预设文件为空！", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-
-                // 备份
-                string backupPath = _configFilePath + ".backup";
-                File.Copy(_configFilePath, backupPath, true);
-
-                UpdateConfigMarkers(_configFilePath, newMarkers, true);
-
-                int newCount = GetCurrentMarkerCount(_configFilePath);
-                txtCurrentMarkers.Text = $"当前标记数量：{newCount} 个";
-                txtMarkerStatus.Text = $"✓ 添加成功！\n当前标记数量：{newCount} 个\n备份：{backupPath}";
-                txtMarkerStatus.Foreground = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
-
-                MessageBox.Show($"添加标记成功！\n\n当前标记数量：{newCount} 个\n已备份原配置\n\n请重启游戏查看效果。",
-                    "成功", MessageBoxButton.OK, MessageBoxImage.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"添加标记失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        /// <summary>
-        /// 清除所有标记
-        /// </summary>
-        private void BtnClearAllMarkers_Click(object sender, RoutedEventArgs e)
-        {
-            if (string.IsNullOrEmpty(_configFilePath) || !File.Exists(_configFilePath))
-            {
-                MessageBox.Show("请先读取配置文件！", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            int currentCount = GetCurrentMarkerCount(_configFilePath);
-            if (currentCount == 0)
-            {
-                MessageBox.Show("当前配置文件中没有地图标记。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
-
-            // 确认清除
-            var result = MessageBox.Show(
-                $"确定要清除所有地图标记吗？\n\n当前标记数量：{currentCount} 个\n\n此操作将删除配置文件中的所有地图标记，恢复到初始状态。\n已自动备份原配置文件。",
-                "确认清除", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-
-            if (result != MessageBoxResult.Yes) return;
-
-            try
-            {
-                // 备份
-                string backupPath = _configFilePath + ".backup";
-                File.Copy(_configFilePath, backupPath, true);
-
-                // 清除所有标记
-                ClearAllMarkers(_configFilePath);
-
-                txtCurrentMarkers.Text = "当前标记数量：0 个";
-                txtMarkerStatus.Text = $"✓ 已清除所有标记！\n原有 {currentCount} 个标记已删除\n备份：{backupPath}";
-                txtMarkerStatus.Foreground = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
-
-                // 更新配置状态显示
-                txtConfigStatus.Text = "✅ 配置文件已读取（0 个标记）";
-
-                MessageBox.Show($"清除成功！\n\n已删除 {currentCount} 个标记\n配置文件已恢复到初始状态\n已备份原配置\n\n请重启游戏查看效果。",
-                    "成功", MessageBoxButton.OK, MessageBoxImage.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"清除标记失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        /// <summary>
-        /// 从配置文件中清除所有标记
-        /// </summary>
-        private void ClearAllMarkers(string configPath)
-        {
-            string[] lines = File.ReadAllLines(configPath);
-            List<string> newLines = new List<string>();
-
-            foreach (string line in lines)
-            {
-                // 跳过所有标记行
-                if (!line.Trim().StartsWith("SavedMinimapMarks="))
-                {
-                    newLines.Add(line);
-                }
-            }
-
-            File.WriteAllLines(configPath, newLines);
-        }
-
-        /// <summary>
-        /// 获取当前标记值（导出用）
-        /// </summary>
-        private string GetCurrentMarkersValue(string configPath)
-        {
-            try
-            {
-                string[] lines = File.ReadAllLines(configPath);
-                List<string> markers = new List<string>();
-                
-                // 收集所有标记行
-                foreach (string line in lines)
-                {
-                    if (line.Trim().StartsWith("SavedMinimapMarks="))
-                    {
-                        markers.Add(line.Trim());
-                    }
-                }
-                
-                // 用换行符连接所有标记
-                return string.Join("\n", markers);
-            }
-            catch { }
-            return "";
-        }
-
-        /// <summary>
-        /// 更新配置文件中的标记
-        /// </summary>
-        private void UpdateConfigMarkers(string configPath, string newMarkers, bool append)
-        {
-            string[] lines = File.ReadAllLines(configPath);
-            List<string> newLines = new List<string>();
-            List<string> existingMarkers = new List<string>();
-            
-            // 目标区段
-            const string targetSection = "[/Script/ShooterGame.ShooterGameUserSettings]";
-            int targetSectionIndex = -1;
-            int nextSectionIndex = -1;
-
-            // 解析新标记（可能是多行）
-            string[] newMarkerLines = newMarkers.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
-            List<string> validNewMarkers = new List<string>();
-            
-            foreach (string marker in newMarkerLines)
-            {
-                string trimmed = marker.Trim();
-                if (trimmed.StartsWith("SavedMinimapMarks="))
-                {
-                    validNewMarkers.Add(trimmed);
-                }
-                else if (!string.IsNullOrWhiteSpace(trimmed))
-                {
-                    // 如果不是以SavedMinimapMarks=开头，添加前缀
-                    validNewMarkers.Add("SavedMinimapMarks=" + trimmed);
-                }
-            }
-
-            // 第一遍：找到目标区段位置和下一个区段位置
-            for (int i = 0; i < lines.Length; i++)
-            {
-                string trimmed = lines[i].Trim();
-                
-                if (trimmed == targetSection)
-                {
-                    targetSectionIndex = i;
-                }
-                else if (targetSectionIndex >= 0 && trimmed.StartsWith("[") && trimmed.EndsWith("]"))
-                {
-                    // 找到目标区段后的下一个区段
-                    nextSectionIndex = i;
-                    break;
-                }
-                
-                // 收集目标区段内的现有标记
-                if (targetSectionIndex >= 0 && (nextSectionIndex < 0 || i < nextSectionIndex))
-                {
-                    if (trimmed.StartsWith("SavedMinimapMarks="))
-                    {
-                        existingMarkers.Add(lines[i]);
-                    }
-                }
-            }
-
-            // 如果没有找到下一个区段，设为文件末尾
-            if (nextSectionIndex < 0) nextSectionIndex = lines.Length;
-
-            // 第二遍：重建文件内容
-            bool markersInserted = false;
-            for (int i = 0; i < lines.Length; i++)
-            {
-                string trimmed = lines[i].Trim();
-                
-                // 跳过目标区段内的旧标记行
-                if (i > targetSectionIndex && i < nextSectionIndex && trimmed.StartsWith("SavedMinimapMarks="))
-                {
-                    // 在遇到第一个标记时插入所有标记
-                    if (!markersInserted)
-                    {
-                        if (append)
-                        {
-                            // 添加模式：先保留所有现有标记
-                            newLines.AddRange(existingMarkers);
-                        }
-                        // 添加新标记
-                        newLines.AddRange(validNewMarkers);
-                        markersInserted = true;
-                    }
-                    // 跳过原有的标记行
-                    continue;
-                }
-                
-                newLines.Add(lines[i]);
-                
-                // 如果目标区段内没有现有标记，在区段头部之后插入
-                if (i == targetSectionIndex && existingMarkers.Count == 0 && !markersInserted)
-                {
-                    newLines.AddRange(validNewMarkers);
-                    markersInserted = true;
-                }
-            }
-
-            // 如果没有找到目标区段，添加到文件末尾（带区段头）
-            if (targetSectionIndex < 0 && validNewMarkers.Count > 0)
-            {
-                newLines.Add("");
-                newLines.Add(targetSection);
-                newLines.AddRange(validNewMarkers);
-            }
-
-            File.WriteAllLines(configPath, newLines);
-        }
-
         // ==================== 预设库功能 ====================
 
-        private string _previewFilePath = "";
         private string _previewContent = "";
         private string _customPresetFolder = "";
 
@@ -1657,6 +1298,11 @@ SavedMinimapMarks=(Name=""残暴"",CustomTag=""导航点9"",Location=(X=-223570.
         /// </summary>
         private void InitializePresetLibrary()
         {
+            if (_markers == null && !string.IsNullOrEmpty(_gamePath))
+            {
+                var file = Path.Combine(_gamePath, "ShooterGame", "Saved", "Config", "Windows", "GameUserSettings.ini");
+                if (File.Exists(file)) LoadMarkerConfig(file);
+            }
             LoadBuiltInPresets();
         }
 
@@ -1665,7 +1311,7 @@ SavedMinimapMarks=(Name=""残暴"",CustomTag=""导航点9"",Location=(X=-223570.
         /// </summary>
         private void CmbPresetSource_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (cmbPresetSource == null || btnSelectPresetFolder == null) return;
+            if (cmbPresetSource == null || btnSelectPresetFolder == null || previewMarkerList == null) return;
 
             if (cmbPresetSource.SelectedIndex == 0)
             {
@@ -1683,7 +1329,7 @@ SavedMinimapMarks=(Name=""残暴"",CustomTag=""导航点9"",Location=(X=-223570.
                 }
                 else
                 {
-                    ShowEmptyPresetList("请点击\"选择文件夹\"按钮选择预设目录");
+                    ShowEmptyPresetList("尚未选择目录");
                 }
             }
         }
@@ -1774,124 +1420,46 @@ SavedMinimapMarks=(Name=""残暴"",CustomTag=""导航点9"",Location=(X=-223570.
         /// </summary>
         private void AddPresetItem(string name, int markerCount, bool isBuiltIn, string content, string filePath = null)
         {
-            var itemBorder = new Border
+            var choice = new RadioButton
             {
-                Background = new SolidColorBrush(isBuiltIn ? Color.FromRgb(0xE3, 0xF2, 0xFD) : Color.FromRgb(0xF5, 0xF5, 0xF5)),
-                CornerRadius = new CornerRadius(5),
-                Padding = new Thickness(10, 8, 10, 8),
-                Margin = new Thickness(0, 0, 0, 5),
-                Cursor = Cursors.Hand,
-                BorderBrush = new SolidColorBrush(isBuiltIn ? Color.FromRgb(0x90, 0xCA, 0xF9) : Color.FromRgb(0xE0, 0xE0, 0xE0)),
-                BorderThickness = new Thickness(1)
+                Content = name,
+                GroupName = "MarkerPresets",
+                Height = 54,
+                ToolTip = filePath ?? name,
+                Tag = "M12,22 C10,20 4,14 4,9 A8,8 0 1 1 20,9 C20,14 14,20 12,22 Z M15,9 A3,3 0 1 1 14.99,8.9",
+                Style = (Style)FindResource("ChoiceTile")
             };
-
-            // 存储内容
-            itemBorder.Tag = content;
-
-            var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            var infoStack = new StackPanel();
-            
-            // 预设名称
-            var nameText = new TextBlock
-            {
-                Text = (isBuiltIn ? "📦 " : "📄 ") + name,
-                FontWeight = FontWeights.Bold,
-                FontSize = 12,
-                Foreground = new SolidColorBrush(Color.FromRgb(0x33, 0x33, 0x33))
-            };
-            infoStack.Children.Add(nameText);
-
-            // 标记数量
-            var countText = new TextBlock
-            {
-                Text = $"{markerCount} 个标记",
-                FontSize = 10,
-                Foreground = new SolidColorBrush(Color.FromRgb(0x75, 0x75, 0x75))
-            };
-            infoStack.Children.Add(countText);
-
-            Grid.SetColumn(infoStack, 0);
-            grid.Children.Add(infoStack);
-
-            // 使用按钮
-            var useButton = new Button
-            {
-                Content = "使用",
-                Background = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50)),
-                Foreground = Brushes.White,
-                BorderThickness = new Thickness(0),
-                Padding = new Thickness(12, 4, 12, 4),
-                Cursor = Cursors.Hand,
-                Tag = content
-            };
-            useButton.Click += PresetUseButton_Click;
-
-            // 按钮样式
-            var buttonStyle = new Style(typeof(Button));
-            var template = new ControlTemplate(typeof(Button));
-            var borderFactory = new FrameworkElementFactory(typeof(Border));
-            borderFactory.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding("Background") { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.TemplatedParent) });
-            borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
-            borderFactory.SetValue(Border.PaddingProperty, new Thickness(12, 4, 12, 4));
-            var contentPresenter = new FrameworkElementFactory(typeof(ContentPresenter));
-            contentPresenter.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-            contentPresenter.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
-            borderFactory.AppendChild(contentPresenter);
-            template.VisualTree = borderFactory;
-            buttonStyle.Setters.Add(new Setter(Button.TemplateProperty, template));
-            useButton.Style = buttonStyle;
-
-            Grid.SetColumn(useButton, 1);
-            grid.Children.Add(useButton);
-
-            itemBorder.Child = grid;
-
-            // 点击整行也可以预览
-            itemBorder.MouseLeftButtonDown += (s, args) =>
-            {
-                if (args.OriginalSource is Button) return;
-                LoadPresetContent(name, content);
-            };
-
-            presetLibraryList.Children.Add(itemBorder);
+            System.Windows.Automation.AutomationProperties.SetHelpText(choice, $"{markerCount} 个标记");
+            choice.Checked += (s, e) => LoadPresetContent(name, content);
+            choice.Click += (s, e) => ShowMarkerPreview();
+            presetLibraryList.Children.Add(choice);
+            if (presetLibraryList.Children.Count == 1) choice.IsChecked = true;
         }
 
-        /// <summary>
-        /// 预设使用按钮点击
-        /// </summary>
-        private void PresetUseButton_Click(object sender, RoutedEventArgs e)
+        private void ResetPreview(string title)
         {
-            if (sender is Button btn && btn.Tag is string content)
-            {
-                LoadPresetContent("选中的预设", content);
-            }
+            _previewContent = "";
+            _previewTitle = title;
+            txtPreviewInfo.SetResourceReference(TextBlock.ForegroundProperty, "ArkTextMutedBrush");
+            previewMarkerList.Children.Clear();
+            ShowMarkerPreview();
         }
 
-        /// <summary>
-        /// 加载预设内容到预览区
-        /// </summary>
         private void LoadPresetContent(string name, string content)
         {
-            _previewContent = content;
             var markers = ParseMarkersFromContent(content);
-
             if (markers.Count == 0)
             {
-                txtPreviewInfo.Text = "❌ 未找到有效标记";
-                txtPreviewInfo.Foreground = new SolidColorBrush(Color.FromRgb(0xF4, 0x43, 0x36));
-                previewActionsGrid.Visibility = Visibility.Collapsed;
-                ClearPreviewList();
+                ResetPreview("未找到有效标记");
+                txtPreviewInfo.SetResourceReference(TextBlock.ForegroundProperty, "ArkDangerBrush");
                 return;
             }
 
-            txtPreviewInfo.Text = $"📄 {name} - 共 {markers.Count} 个标记";
-            txtPreviewInfo.Foreground = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
-
+            _previewContent = content;
+            _previewTitle = $"{name}  ·  {markers.Count} 个标记";
+            txtPreviewInfo.SetResourceReference(TextBlock.ForegroundProperty, "ArkTextPrimaryBrush");
             DisplayPreviewMarkers(markers);
-            previewActionsGrid.Visibility = Visibility.Visible;
+            ShowMarkerPreview();
         }
 
         /// <summary>
@@ -1900,15 +1468,16 @@ SavedMinimapMarks=(Name=""残暴"",CustomTag=""导航点9"",Location=(X=-223570.
         private void ShowEmptyPresetList(string message)
         {
             presetLibraryList.Children.Clear();
+            ResetPreview("标记预览");
             var emptyText = new TextBlock
             {
                 Text = message,
-                Foreground = new SolidColorBrush(Color.FromRgb(0x99, 0x99, 0x99)),
                 FontSize = 12,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Margin = new Thickness(0, 15, 0, 15),
                 TextWrapping = TextWrapping.Wrap
             };
+            emptyText.SetResourceReference(TextBlock.ForegroundProperty, "ArkTextMutedBrush");
             presetLibraryList.Children.Add(emptyText);
         }
 
@@ -1927,49 +1496,16 @@ SavedMinimapMarks=(Name=""残暴"",CustomTag=""导航点9"",Location=(X=-223570.
 
             if (dialog.ShowDialog() != true) return;
 
+            foreach (var choice in presetLibraryList.Children.OfType<RadioButton>())
+                choice.IsChecked = false;
             try
             {
-                _previewFilePath = dialog.FileName;
-                _previewContent = File.ReadAllText(dialog.FileName).Trim();
-
-                if (string.IsNullOrEmpty(_previewContent))
-                {
-                    txtPreviewInfo.Text = "❌ 预设文件为空";
-                    txtPreviewInfo.Foreground = new SolidColorBrush(Color.FromRgb(0xF4, 0x43, 0x36));
-                    previewActionsGrid.Visibility = Visibility.Collapsed;
-                    ClearPreviewList();
-                    return;
-                }
-
-                // 解析标记
-                var markers = ParseMarkersFromContent(_previewContent);
-
-                if (markers.Count == 0)
-                {
-                    txtPreviewInfo.Text = "❌ 未找到有效标记";
-                    txtPreviewInfo.Foreground = new SolidColorBrush(Color.FromRgb(0xF4, 0x43, 0x36));
-                    previewActionsGrid.Visibility = Visibility.Collapsed;
-                    ClearPreviewList();
-                    return;
-                }
-
-                // 更新预览信息
-                string fileName = Path.GetFileName(dialog.FileName);
-                txtPreviewInfo.Text = $"📄 {fileName} - 共 {markers.Count} 个标记";
-                txtPreviewInfo.Foreground = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
-
-                // 显示标记列表
-                DisplayPreviewMarkers(markers);
-
-                // 显示操作按钮
-                previewActionsGrid.Visibility = Visibility.Visible;
+                LoadPresetContent(Path.GetFileName(dialog.FileName), File.ReadAllText(dialog.FileName).Trim());
             }
             catch (Exception ex)
             {
-                txtPreviewInfo.Text = $"❌ 读取失败: {ex.Message}";
-                txtPreviewInfo.Foreground = new SolidColorBrush(Color.FromRgb(0xF4, 0x43, 0x36));
-                previewActionsGrid.Visibility = Visibility.Collapsed;
-                ClearPreviewList();
+                ResetPreview("读取失败，" + ex.Message);
+                txtPreviewInfo.SetResourceReference(TextBlock.ForegroundProperty, "ArkDangerBrush");
             }
         }
 
@@ -1993,6 +1529,11 @@ SavedMinimapMarks=(Name=""残暴"",CustomTag=""导航点9"",Location=(X=-223570.
                     markerData = trimmed.Substring("SavedMinimapMarks=".Length);
                 }
 
+                // 整个预览必须与最终写入的行一致，避免把无关文本当成标记。
+                if (markerData.Contains("\0") || !markerData.StartsWith("(") || !markerData.EndsWith(")") ||
+                    !markerData.Contains("Location=("))
+                    return new List<MarkerInfo>();
+
                 // 解析Name
                 string name = ExtractValue(markerData, "Name");
                 if (string.IsNullOrEmpty(name)) name = "未命名标记";
@@ -2014,11 +1555,12 @@ SavedMinimapMarks=(Name=""残暴"",CustomTag=""导航点9"",Location=(X=-223570.
                         string y = ExtractCoord(locData, "Y");
                         if (!string.IsNullOrEmpty(x) && !string.IsNullOrEmpty(y))
                         {
-                            location = $"X:{x}, Y:{y}";
+                            location = $"{x}  /  {y}";
                         }
                     }
                 }
 
+                if (location.Length == 0) return new List<MarkerInfo>();
                 markers.Add(new MarkerInfo
                 {
                     Name = name,
@@ -2074,147 +1616,33 @@ SavedMinimapMarks=(Name=""残暴"",CustomTag=""导航点9"",Location=(X=-223570.
         private void DisplayPreviewMarkers(List<MarkerInfo> markers)
         {
             previewMarkerList.Children.Clear();
-
+            markerScroll.ScrollToTop();
             foreach (var marker in markers)
             {
-                var itemBorder = new Border
+                var row = new Grid { Margin = new Thickness(14, 0, 14, 0), Height = 29 };
+                string[] values = { marker.Name, marker.MapName == "TheIsland_WP" ? "孤岛" : marker.MapName, marker.Location };
+                double[] widths = { 1.1, 1, 1.3 };
+                for (int col = 0; col < values.Length; col++)
                 {
-                    Background = new SolidColorBrush(Color.FromRgb(0xF5, 0xF5, 0xF5)),
-                    CornerRadius = new CornerRadius(3),
-                    Padding = new Thickness(8, 5, 8, 5),
-                    Margin = new Thickness(0, 0, 0, 4)
-                };
-
-                var itemStack = new StackPanel();
-
-                // 标记名称
-                var nameText = new TextBlock
-                {
-                    Text = $"📍 {marker.Name}",
-                    FontWeight = FontWeights.Bold,
-                    FontSize = 12,
-                    Foreground = new SolidColorBrush(Color.FromRgb(0x33, 0x33, 0x33))
-                };
-                itemStack.Children.Add(nameText);
-
-                // 地图和坐标
-                var infoText = new TextBlock
-                {
-                    FontSize = 10,
-                    Foreground = new SolidColorBrush(Color.FromRgb(0x88, 0x88, 0x88))
-                };
-
-                string info = $"🗺️ {marker.MapName}";
-                if (!string.IsNullOrEmpty(marker.Location))
-                {
-                    info += $"  |  📐 {marker.Location}";
+                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(widths[col], GridUnitType.Star) });
+                    var cell = new TextBlock
+                    {
+                        Text = values[col],
+                        ToolTip = col == 1 ? marker.MapName : values[col],
+                        FontSize = 12,
+                        TextTrimming = TextTrimming.CharacterEllipsis,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        TextAlignment = col == 2 ? TextAlignment.Right : TextAlignment.Left,
+                        Padding = new Thickness(0, 0, col == 2 ? 0 : 6, 0)
+                    };
+                    cell.SetResourceReference(TextBlock.ForegroundProperty, col == 0 ? "ArkTextPrimaryBrush" : "ArkTextSecondaryBrush");
+                    Grid.SetColumn(cell, col);
+                    row.Children.Add(cell);
                 }
-                infoText.Text = info;
-                itemStack.Children.Add(infoText);
 
-                itemBorder.Child = itemStack;
-                previewMarkerList.Children.Add(itemBorder);
-            }
-        }
-
-        /// <summary>
-        /// 清空预览列表
-        /// </summary>
-        private void ClearPreviewList()
-        {
-            previewMarkerList.Children.Clear();
-            var emptyText = new TextBlock
-            {
-                Text = "暂无预览内容",
-                Foreground = new SolidColorBrush(Color.FromRgb(0xCC, 0xCC, 0xCC)),
-                FontSize = 12,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 20, 0, 0)
-            };
-            previewMarkerList.Children.Add(emptyText);
-        }
-
-        /// <summary>
-        /// 从预览添加标记
-        /// </summary>
-        private void BtnPreviewAdd_Click(object sender, RoutedEventArgs e)
-        {
-            if (string.IsNullOrEmpty(_previewContent))
-            {
-                MessageBox.Show("请先选择预设文件！", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            if (string.IsNullOrEmpty(_configFilePath) || !File.Exists(_configFilePath))
-            {
-                MessageBox.Show("请先读取配置文件！", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            try
-            {
-                // 备份
-                string backupPath = _configFilePath + ".backup";
-                File.Copy(_configFilePath, backupPath, true);
-
-                UpdateConfigMarkers(_configFilePath, _previewContent, true);
-
-                int newCount = GetCurrentMarkerCount(_configFilePath);
-                txtCurrentMarkers.Text = $"当前标记数量：{newCount} 个";
-                txtMarkerStatus.Text = $"✓ 添加成功！当前标记数量：{newCount} 个";
-                txtMarkerStatus.Foreground = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
-
-                MessageBox.Show($"添加标记成功！\n\n当前标记数量：{newCount} 个\n已备份原配置\n\n请重启游戏查看效果。",
-                    "成功", MessageBoxButton.OK, MessageBoxImage.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"添加标记失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        /// <summary>
-        /// 从预览替换标记
-        /// </summary>
-        private void BtnPreviewReplace_Click(object sender, RoutedEventArgs e)
-        {
-            if (string.IsNullOrEmpty(_previewContent))
-            {
-                MessageBox.Show("请先选择预设文件！", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            if (string.IsNullOrEmpty(_configFilePath) || !File.Exists(_configFilePath))
-            {
-                MessageBox.Show("请先读取配置文件！", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            // 确认替换
-            var result = MessageBox.Show("确定要替换所有现有标记吗？\n\n此操作将删除当前所有地图标记，替换为预设文件中的标记。\n已自动备份原配置文件。",
-                "确认替换", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-
-            if (result != MessageBoxResult.Yes) return;
-
-            try
-            {
-                // 备份
-                string backupPath = _configFilePath + ".backup";
-                File.Copy(_configFilePath, backupPath, true);
-
-                UpdateConfigMarkers(_configFilePath, _previewContent, false);
-
-                int newCount = GetCurrentMarkerCount(_configFilePath);
-                txtCurrentMarkers.Text = $"当前标记数量：{newCount} 个";
-                txtMarkerStatus.Text = $"✓ 替换成功！当前标记数量：{newCount} 个";
-                txtMarkerStatus.Foreground = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
-
-                MessageBox.Show($"替换预设成功！\n\n新标记数量：{newCount} 个\n已备份原配置\n\n请重启游戏查看效果。",
-                    "成功", MessageBoxButton.OK, MessageBoxImage.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"替换预设失败：{ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                var divider = new Border { BorderThickness = new Thickness(0, 0, 0, 1), Child = row };
+                divider.SetResourceReference(Border.BorderBrushProperty, "ArkBorderBrush");
+                previewMarkerList.Children.Add(divider);
             }
         }
 

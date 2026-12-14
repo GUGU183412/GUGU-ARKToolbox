@@ -2,76 +2,68 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:controls="clr-namespace:GuguToolbox.Controls">
 
-    <!-- 方舟生存终端：语义化色彩令牌 -->
-    <SolidColorBrush x:Key="ArkBackgroundBrush" Color="#0B0F0E"/>
-    <SolidColorBrush x:Key="ArkSurfaceBrush" Color="#121816"/>
-    <SolidColorBrush x:Key="ArkSurfaceRaisedBrush" Color="#18201D"/>
-    <SolidColorBrush x:Key="ArkSurfaceHoverBrush" Color="#202A26"/>
-    <SolidColorBrush x:Key="ArkTextPrimaryBrush" Color="#F2F4EF"/>
-    <SolidColorBrush x:Key="ArkTextSecondaryBrush" Color="#AAB5AD"/>
-    <SolidColorBrush x:Key="ArkTextMutedBrush" Color="#6F7C74"/>
-    <SolidColorBrush x:Key="ArkBorderBrush" Color="#2A3530"/>
-    <SolidColorBrush x:Key="ArkBorderStrongBrush" Color="#3B4942"/>
-    <SolidColorBrush x:Key="ArkAccentBrush" Color="#DFAE52"/>
-    <SolidColorBrush x:Key="ArkAccentHoverBrush" Color="#EDC16D"/>
-    <SolidColorBrush x:Key="ArkAccentPressedBrush" Color="#C6953E"/>
-    <SolidColorBrush x:Key="ArkAccentTextBrush" Color="#16130C"/>
-    <SolidColorBrush x:Key="ArkSuccessBrush" Color="#71B88A"/>
-    <SolidColorBrush x:Key="ArkDangerBrush" Color="#D66A61"/>
-    <SolidColorBrush x:Key="ArkDangerHoverBrush" Color="#E07A71"/>
-    <SolidColorBrush x:Key="ArkInfoBrush" Color="#6FA8A1"/>
-    <SolidColorBrush x:Key="ArkDisabledBrush" Color="#252D29"/>
+    <!-- 白色窗口、浅灰分区和深灰文字 -->
+    <SolidColorBrush x:Key="ArkBackgroundBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ArkSurfaceBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ArkSurfaceMutedBrush" Color="#F2F5F6"/>
+    <SolidColorBrush x:Key="ArkSurfaceRaisedBrush" Color="#F8FAFB"/>
+    <SolidColorBrush x:Key="ArkSurfaceHoverBrush" Color="#E9EFF1"/>
+    <SolidColorBrush x:Key="ArkTextPrimaryBrush" Color="#1E2934"/>
+    <SolidColorBrush x:Key="ArkTextSecondaryBrush" Color="#52606E"/>
+    <SolidColorBrush x:Key="ArkTextMutedBrush" Color="#637180"/>
+    <SolidColorBrush x:Key="ArkBorderBrush" Color="#DDE4E8"/>
+    <SolidColorBrush x:Key="ArkBorderStrongBrush" Color="#83919D"/>
 
-    <LinearGradientBrush x:Key="ArkHeaderBrush" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#17201C" Offset="0"/>
-        <GradientStop Color="#101613" Offset="0.72"/>
-        <GradientStop Color="#18211D" Offset="1"/>
-    </LinearGradientBrush>
+    <!-- 主操作沿用图标的绿色 -->
+    <SolidColorBrush x:Key="ArkAccentBrush" Color="#047857"/>
+    <SolidColorBrush x:Key="ArkAccentHoverBrush" Color="#066348"/>
+    <SolidColorBrush x:Key="ArkAccentPressedBrush" Color="#064E3B"/>
+    <SolidColorBrush x:Key="ArkAccentTextBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ArkSelectionBrush" Color="#DDF5EB"/>
+    <SolidColorBrush x:Key="ArkSelectedTextBrush" Color="#066348"/>
+    <SolidColorBrush x:Key="ArkSelectionBorderBrush" Color="#68BBA0"/>
 
-    <DrawingBrush x:Key="ArkGridBrush" TileMode="Tile" Viewport="0,0,32,32" ViewportUnits="Absolute">
-        <DrawingBrush.Drawing>
-            <DrawingGroup>
-                <GeometryDrawing Brush="Transparent">
-                    <GeometryDrawing.Geometry>
-                        <RectangleGeometry Rect="0,0,32,32"/>
-                    </GeometryDrawing.Geometry>
-                </GeometryDrawing>
-                <GeometryDrawing>
-                    <GeometryDrawing.Pen>
-                        <Pen Brush="#102E3A34" Thickness="1"/>
-                    </GeometryDrawing.Pen>
-                    <GeometryDrawing.Geometry>
-                        <GeometryGroup>
-                            <LineGeometry StartPoint="32,0" EndPoint="32,32"/>
-                            <LineGeometry StartPoint="0,32" EndPoint="32,32"/>
-                        </GeometryGroup>
-                    </GeometryDrawing.Geometry>
-                </GeometryDrawing>
-            </DrawingGroup>
-        </DrawingBrush.Drawing>
-    </DrawingBrush>
+    <SolidColorBrush x:Key="ArkSuccessBrush" Color="#047857"/>
+    <SolidColorBrush x:Key="ArkStatusOnlineBrush" Color="#059669"/>
+    <SolidColorBrush x:Key="ArkDangerBrush" Color="#C52B31"/>
+    <SolidColorBrush x:Key="ArkDangerHoverBrush" Color="#B91C1C"/>
+    <SolidColorBrush x:Key="ArkDangerTextBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ArkDangerSurfaceBrush" Color="#FFF5F5"/>
+    <SolidColorBrush x:Key="ArkDangerBorderBrush" Color="#F6C5C5"/>
+    <SolidColorBrush x:Key="ArkDangerLabelBrush" Color="#B91C1C"/>
+    <SolidColorBrush x:Key="ArkStopBrush" Color="#C52B31"/>
+    <SolidColorBrush x:Key="ArkInfoBrush" Color="#334155"/>
+    <SolidColorBrush x:Key="ArkDisabledBrush" Color="#EAEFF2"/>
 
+    <!-- 键盘焦点样式 -->
     <Style x:Key="ArkFocusVisualStyle" TargetType="Control">
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate>
-                    <Rectangle Margin="2" Stroke="{DynamicResource ArkAccentBrush}" StrokeThickness="1"
-                               StrokeDashArray="2,2" RadiusX="5" RadiusY="5"/>
+                    <Rectangle Margin="-2" Stroke="{DynamicResource ArkTextSecondaryBrush}" StrokeThickness="1"
+                               RadiusX="6" RadiusY="6"/>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
 
+    <!-- 文本继承容器的前景色，尤其是按钮的各个交互状态。 -->
     <Style TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource ArkTextPrimaryBrush}"/>
         <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
     </Style>
 
     <Style x:Key="ArkSectionTitle" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource ArkTextPrimaryBrush}"/>
-        <Setter Property="FontSize" Value="18"/>
+        <Setter Property="FontSize" Value="15"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Margin" Value="0,0,0,4"/>
+        <Setter Property="Margin" Value="0,0,0,2"/>
+    </Style>
+
+    <Style x:Key="ArkCardTitle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource ArkTextPrimaryBrush}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Margin" Value="0,0,0,10"/>
     </Style>
 
     <Style x:Key="ArkMutedText" TargetType="TextBlock">
@@ -83,68 +75,77 @@
         <Setter Property="Background" Value="{DynamicResource ArkSurfaceRaisedBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource ArkBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="CornerRadius" Value="8"/>
         <Setter Property="Padding" Value="16"/>
     </Style>
 
     <Style x:Key="ArkStatusChip" TargetType="Border">
-        <Setter Property="Background" Value="#14252A25"/>
+        <Setter Property="Background" Value="{DynamicResource ArkSurfaceMutedBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource ArkBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="12"/>
-        <Setter Property="Padding" Value="10,5"/>
+        <Setter Property="CornerRadius" Value="6"/>
+        <Setter Property="Padding" Value="8,4"/>
     </Style>
 
+    <!-- 通用按钮基类 (shadcn outline/secondary) -->
     <Style TargetType="Button" x:Key="ArkButtonBase">
-        <Setter Property="Background" Value="{DynamicResource ArkSurfaceHoverBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource ArkSurfaceMutedBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource ArkTextPrimaryBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource ArkBorderStrongBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource ArkBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Padding" Value="16,9"/>
-        <Setter Property="MinHeight" Value="36"/>
-        <Setter Property="FontSize" Value="13"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="14,7"/>
+        <Setter Property="MinHeight" Value="34"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FontWeight" Value="Medium"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{StaticResource ArkFocusVisualStyle}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="7" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                                          RecognizesAccessKey="True"/>
+                    <Border x:Name="ButtonBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="6"
+                            Padding="{TemplateBinding Padding}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter x:Name="ButtonContent" HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" RecognizesAccessKey="True"
+                                          TextElement.Foreground="{TemplateBinding Foreground}"/>
                     </Border>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource ArkSurfaceHoverBrush}"/>
-                            <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="{DynamicResource ArkAccentBrush}"/>
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.82"/>
-                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource ArkDisabledBrush}"/>
                             <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="{DynamicResource ArkBorderBrush}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource ArkTextMutedBrush}"/>
+                            <Setter TargetName="ButtonContent" Property="TextElement.Foreground" Value="{DynamicResource ArkTextSecondaryBrush}"/>
                             <Setter Property="Cursor" Value="Arrow"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource ArkSurfaceHoverBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource ArkBorderStrongBrush}"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{DynamicResource ArkBorderBrush}"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <Style TargetType="Button" BasedOn="{StaticResource ArkButtonBase}"/>
 
     <Style x:Key="ArkPrimaryButton" TargetType="Button" BasedOn="{StaticResource ArkButtonBase}">
         <Setter Property="Background" Value="{DynamicResource ArkAccentBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource ArkAccentBrush}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="15,8"/>
         <Setter Property="Foreground" Value="{DynamicResource ArkAccentTextBrush}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{DynamicResource ArkAccentHoverBrush}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource ArkAccentHoverBrush}"/>
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
                 <Setter Property="Background" Value="{DynamicResource ArkAccentPressedBrush}"/>
@@ -154,28 +155,50 @@
 
     <Style x:Key="ArkSecondaryButton" TargetType="Button" BasedOn="{StaticResource ArkButtonBase}"/>
 
-    <Style x:Key="ArkDangerButton" TargetType="Button" BasedOn="{StaticResource ArkButtonBase}">
-        <Setter Property="Background" Value="#2B1A19"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource ArkDangerBrush}"/>
-        <Setter Property="Foreground" Value="#FFF0EE"/>
+    <Style x:Key="ArkGhostButton" TargetType="Button" BasedOn="{StaticResource ArkButtonBase}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource ArkTextSecondaryBrush}"/>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource ArkDangerBrush}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource ArkDangerHoverBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource ArkTextPrimaryBrush}"/>
+                <Setter Property="BorderBrush" Value="Transparent"/>
             </Trigger>
         </Style.Triggers>
     </Style>
 
-    <Style x:Key="ArkIconButton" TargetType="Button" BasedOn="{StaticResource ArkButtonBase}">
-        <Setter Property="Width" Value="38"/>
-        <Setter Property="Height" Value="34"/>
-        <Setter Property="MinHeight" Value="34"/>
-        <Setter Property="Padding" Value="0"/>
-        <Setter Property="FontSize" Value="16"/>
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderBrush" Value="Transparent"/>
+    <Style x:Key="ArkDangerButton" TargetType="Button" BasedOn="{StaticResource ArkButtonBase}">
+        <Setter Property="Background" Value="{DynamicResource ArkDangerSurfaceBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource ArkDangerBorderBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource ArkDangerLabelBrush}"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource ArkDangerHoverBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource ArkDangerHoverBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource ArkDangerTextBrush}"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="#991B1B"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
+    <Style x:Key="ArkStopButton" TargetType="Button" BasedOn="{StaticResource ArkDangerButton}">
+        <Setter Property="Background" Value="{DynamicResource ArkStopBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource ArkStopBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource ArkDangerTextBrush}"/>
+    </Style>
+
+    <!-- 标题栏图标按钮 -->
+    <Style x:Key="ArkIconButton" TargetType="Button" BasedOn="{StaticResource ArkGhostButton}">
+        <Setter Property="Width" Value="32"/>
+        <Setter Property="Height" Value="30"/>
+        <Setter Property="MinHeight" Value="30"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="FontSize" Value="14"/>
+    </Style>
+
+    <!-- 复选框 (shadcn Checkbox) -->
     <Style TargetType="CheckBox">
         <Setter Property="Foreground" Value="{DynamicResource ArkTextPrimaryBrush}"/>
         <Setter Property="FontSize" Value="13"/>
@@ -186,16 +209,16 @@
                 <ControlTemplate TargetType="CheckBox">
                     <Grid Background="Transparent">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="20"/>
+                            <ColumnDefinition Width="18"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Border x:Name="Box" Width="16" Height="16" CornerRadius="4"
-                                Background="{DynamicResource ArkSurfaceBrush}"
+                                Background="{DynamicResource ArkBackgroundBrush}"
                                 BorderBrush="{DynamicResource ArkBorderStrongBrush}" BorderThickness="1"/>
-                        <TextBlock x:Name="Check" Grid.Column="0" Text="✓" FontSize="13" FontWeight="Bold"
+                        <TextBlock x:Name="Check" Grid.Column="0" Text="✓" FontSize="11.5" FontWeight="Bold"
                                    Foreground="{DynamicResource ArkAccentTextBrush}" HorizontalAlignment="Center"
                                    VerticalAlignment="Center" Visibility="Collapsed"/>
-                        <ContentPresenter Grid.Column="1" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                        <ContentPresenter Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
@@ -204,7 +227,7 @@
                             <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource ArkAccentHoverBrush}"/>
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource ArkAccentPressedBrush}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45"/>
@@ -215,6 +238,7 @@
         </Setter>
     </Style>
 
+    <!-- 单选框 (shadcn RadioGroupItem) -->
     <Style TargetType="RadioButton">
         <Setter Property="Foreground" Value="{DynamicResource ArkTextPrimaryBrush}"/>
         <Setter Property="FontSize" Value="13"/>
@@ -225,14 +249,14 @@
                 <ControlTemplate TargetType="RadioButton">
                     <Grid Background="Transparent">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="20"/>
+                            <ColumnDefinition Width="18"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <Ellipse x:Name="Ring" Width="16" Height="16" Fill="{DynamicResource ArkSurfaceBrush}"
+                        <Ellipse x:Name="Ring" Width="16" Height="16" Fill="{DynamicResource ArkBackgroundBrush}"
                                  Stroke="{DynamicResource ArkBorderStrongBrush}" StrokeThickness="1"/>
                         <Ellipse x:Name="Dot" Width="8" Height="8" Fill="{DynamicResource ArkAccentBrush}"
                                  Visibility="Collapsed"/>
-                        <ContentPresenter Grid.Column="1" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                        <ContentPresenter Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
@@ -240,7 +264,10 @@
                             <Setter TargetName="Dot" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource ArkAccentHoverBrush}"/>
+                            <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource ArkAccentPressedBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -248,22 +275,26 @@
         </Setter>
     </Style>
 
+    <!-- 输入框 (shadcn Input) -->
     <Style TargetType="TextBox">
         <Setter Property="Background" Value="{DynamicResource ArkBackgroundBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource ArkTextPrimaryBrush}"/>
-        <Setter Property="CaretBrush" Value="{DynamicResource ArkAccentBrush}"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource ArkTextPrimaryBrush}"/>
+        <Setter Property="SelectionBrush" Value="{DynamicResource ArkStatusOnlineBrush}"/>
+        <Setter Property="SelectionOpacity" Value="0.22"/>
         <Setter Property="BorderBrush" Value="{DynamicResource ArkBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Padding" Value="10,7"/>
+        <Setter Property="Padding" Value="10,6"/>
         <Setter Property="FontSize" Value="13"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="FocusVisualStyle" Value="{StaticResource ArkFocusVisualStyle}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
                     <Border x:Name="InputBorder" Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="7">
-                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+                            CornerRadius="6" SnapsToDevicePixels="True">
+                        <ScrollViewer x:Name="PART_ContentHost" Style="{x:Null}" Focusable="False"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocused" Value="True">
@@ -279,53 +310,142 @@
         </Setter>
     </Style>
 
-    <Style TargetType="ComboBox">
-        <Setter Property="Background" Value="{DynamicResource ArkBackgroundBrush}"/>
+    <!-- 下拉列表 -->
+    <Style TargetType="ComboBoxItem">
         <Setter Property="Foreground" Value="{DynamicResource ArkTextPrimaryBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource ArkBorderBrush}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Padding" Value="8,5"/>
-        <Setter Property="FocusVisualStyle" Value="{StaticResource ArkFocusVisualStyle}"/>
-    </Style>
-
-    <Style TargetType="GroupBox">
-        <Setter Property="Foreground" Value="{DynamicResource ArkTextPrimaryBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource ArkBorderBrush}"/>
-        <Setter Property="Background" Value="{DynamicResource ArkSurfaceRaisedBrush}"/>
-        <Setter Property="Padding" Value="16"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Padding" Value="10,7"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="GroupBox">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <ContentPresenter ContentSource="Header" Margin="12,0,0,0"
-                                          TextElement.FontSize="12" TextElement.FontWeight="SemiBold"
-                                          TextElement.Foreground="{DynamicResource ArkAccentBrush}"/>
-                        <Border Grid.Row="1" Margin="0,8,0,0" Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="10">
-                            <ContentPresenter Margin="{TemplateBinding Padding}"/>
-                        </Border>
-                    </Grid>
+                <ControlTemplate TargetType="ComboBoxItem">
+                    <Border x:Name="ItemBorder" Background="{TemplateBinding Background}"
+                            CornerRadius="4" Padding="{TemplateBinding Padding}" Margin="2,1">
+                        <ContentPresenter VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource ArkSurfaceHoverBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource ArkSelectionBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource ArkSelectedTextBrush}"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
 
-    <Style TargetType="ProgressBar">
-        <Setter Property="Height" Value="7"/>
+    <Style TargetType="ComboBox">
         <Setter Property="Background" Value="{DynamicResource ArkBackgroundBrush}"/>
-        <Setter Property="Foreground" Value="{DynamicResource ArkSuccessBrush}"/>
-        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Foreground" Value="{DynamicResource ArkTextPrimaryBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource ArkBorderBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Padding" Value="10,6"/>
+        <Setter Property="MinHeight" Value="34"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ArkFocusVisualStyle}"/>
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="ProgressBar">
-                    <Border Background="{TemplateBinding Background}" CornerRadius="4" ClipToBounds="True">
-                        <Grid x:Name="PART_Track">
-                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left"
-                                    Background="{TemplateBinding Foreground}" CornerRadius="4"/>
+                <ControlTemplate TargetType="ComboBox">
+                    <Grid>
+                        <ToggleButton x:Name="ToggleButton"
+                                      Focusable="False"
+                                      IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                      ClickMode="Press">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border x:Name="ComboBorder"
+                                            Background="{DynamicResource ArkBackgroundBrush}"
+                                            BorderBrush="{DynamicResource ArkBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="6"
+                                            SnapsToDevicePixels="True">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="28"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="1" Text="▾" FontSize="11"
+                                                       Foreground="{DynamicResource ArkTextSecondaryBrush}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="ComboBorder" Property="BorderBrush" Value="{DynamicResource ArkBorderStrongBrush}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="ComboBorder" Property="BorderBrush" Value="{DynamicResource ArkAccentBrush}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+                        <ContentPresenter x:Name="ContentSite"
+                                          IsHitTestVisible="False"
+                                          Content="{TemplateBinding SelectionBoxItem}"
+                                          ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                          Margin="10,0,28,0"
+                                          VerticalAlignment="Center"
+                                          HorizontalAlignment="Left"/>
+                        <Popup x:Name="Popup"
+                               Placement="Bottom"
+                               IsOpen="{TemplateBinding IsDropDownOpen}"
+                               AllowsTransparency="True"
+                               Focusable="False"
+                               PopupAnimation="Fade">
+                            <Border Margin="0,4,0,0"
+                                    MinWidth="{TemplateBinding ActualWidth}"
+                                    MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                    Background="{DynamicResource ArkBackgroundBrush}"
+                                    BorderBrush="{DynamicResource ArkBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="2">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Foreground" Value="{DynamicResource ArkTextMutedBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 卡片式 GroupBox -->
+    <Style TargetType="GroupBox">
+        <Setter Property="Foreground" Value="{DynamicResource ArkTextPrimaryBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource ArkBorderBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource ArkSurfaceRaisedBrush}"/>
+        <Setter Property="Padding" Value="14"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="GroupBox">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="{TemplateBinding Padding}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <ContentPresenter ContentSource="Header" Margin="0,0,0,10"
+                                              TextElement.FontSize="12.5" TextElement.FontWeight="SemiBold"
+                                              TextElement.Foreground="{DynamicResource ArkTextPrimaryBrush}"/>
+                            <ContentPresenter Grid.Row="1"/>
                         </Grid>
                     </Border>
                 </ControlTemplate>
@@ -333,7 +453,29 @@
         </Setter>
     </Style>
 
+    <!-- 进度条 (shadcn Progress) -->
+    <Style TargetType="ProgressBar">
+        <Setter Property="Height" Value="6"/>
+        <Setter Property="Background" Value="{DynamicResource ArkBorderBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource ArkAccentBrush}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="3" ClipToBounds="True">
+                        <Grid x:Name="PART_Track">
+                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left"
+                                    Background="{TemplateBinding Foreground}" CornerRadius="3"/>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 分段标签页 (shadcn Tabs) -->
     <Style TargetType="TabControl">
+        <Setter Property="Foreground" Value="{DynamicResource ArkTextPrimaryBrush}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -343,15 +485,19 @@
                 <ControlTemplate TargetType="TabControl">
                     <Grid KeyboardNavigation.TabNavigation="Local">
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="48"/>
+                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <Border Grid.Row="0" Background="#99121816" BorderBrush="{DynamicResource ArkBorderBrush}"
-                                BorderThickness="1" CornerRadius="10" Padding="6,5">
+                        <Border Grid.Row="0" HorizontalAlignment="Left"
+                                Background="{DynamicResource ArkSurfaceMutedBrush}"
+                                BorderBrush="{DynamicResource ArkBorderBrush}"
+                                BorderThickness="1" CornerRadius="8" Padding="4">
                             <TabPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1"/>
                         </Border>
-                        <Border Grid.Row="1" Margin="0,12,0,0" Background="{DynamicResource ArkSurfaceBrush}"
-                                BorderBrush="{DynamicResource ArkBorderBrush}" BorderThickness="1" CornerRadius="12">
+                        <Border Grid.Row="1" Margin="0,14,0,0"
+                                Background="{DynamicResource ArkSurfaceBrush}"
+                                BorderBrush="{DynamicResource ArkBorderBrush}"
+                                BorderThickness="1" CornerRadius="10">
                             <ContentPresenter x:Name="PART_SelectedContentHost" Margin="0"
                                               HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                               ContentSource="SelectedContent"/>
@@ -363,10 +509,11 @@
     </Style>
 
     <Style TargetType="{x:Type controls:RoundedTabItem}">
-        <Setter Property="Height" Value="36"/>
-        <Setter Property="MinWidth" Value="132"/>
-        <Setter Property="Margin" Value="0,0,4,0"/>
-        <Setter Property="Padding" Value="16,7"/>
+        <Setter Property="Height" Value="30"/>
+        <Setter Property="MinWidth" Value="96"/>
+        <Setter Property="Margin" Value="0,0,2,0"/>
+        <Setter Property="Padding" Value="14,0"/>
+        <Setter Property="FontSize" Value="12.5"/>
         <Setter Property="Foreground" Value="{DynamicResource ArkTextSecondaryBrush}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -376,22 +523,22 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type controls:RoundedTabItem}">
-                    <Grid>
-                        <Border x:Name="TabSurface" Background="{TemplateBinding Background}" CornerRadius="7">
-                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <Border x:Name="SelectionLine" Height="2" Margin="16,0" VerticalAlignment="Bottom"
-                                Background="{DynamicResource ArkAccentBrush}" CornerRadius="1" Visibility="Collapsed"/>
-                    </Grid>
+                    <Border x:Name="TabSurface"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="Transparent"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="TabSurface" Property="Background" Value="{DynamicResource ArkSurfaceHoverBrush}"/>
                             <Setter Property="Foreground" Value="{DynamicResource ArkTextPrimaryBrush}"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="TabSurface" Property="Background" Value="{DynamicResource ArkSurfaceRaisedBrush}"/>
-                            <Setter TargetName="SelectionLine" Property="Visibility" Value="Visible"/>
-                            <Setter Property="Foreground" Value="{DynamicResource ArkAccentBrush}"/>
+                            <Setter TargetName="TabSurface" Property="Background" Value="{DynamicResource ArkBackgroundBrush}"/>
+                            <Setter TargetName="TabSurface" Property="BorderBrush" Value="{DynamicResource ArkBorderBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource ArkSelectedTextBrush}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -407,15 +554,15 @@
     </Style>
 
     <Style TargetType="Thumb">
-        <Setter Property="MinWidth" Value="10"/>
-        <Setter Property="MinHeight" Value="20"/>
+        <Setter Property="MinWidth" Value="8"/>
+        <Setter Property="MinHeight" Value="24"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="ThumbSurface" Background="{DynamicResource ArkBorderStrongBrush}" CornerRadius="4" Margin="2"/>
+                    <Border x:Name="ThumbSurface" Background="{DynamicResource ArkBorderBrush}" CornerRadius="3" Margin="2"/>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ThumbSurface" Property="Background" Value="{DynamicResource ArkAccentBrush}"/>
+                            <Setter TargetName="ThumbSurface" Property="Background" Value="{DynamicResource ArkBorderStrongBrush}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -424,7 +571,7 @@
     </Style>
 
     <Style TargetType="ScrollBar">
-        <Setter Property="Width" Value="10"/>
+        <Setter Property="Width" Value="8"/>
         <Setter Property="Height" Value="Auto"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Template">
@@ -447,7 +594,7 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="Orientation" Value="Horizontal">
                             <Setter Property="Width" Value="Auto"/>
-                            <Setter Property="Height" Value="10"/>
+                            <Setter Property="Height" Value="8"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -458,8 +605,9 @@
     <Style TargetType="ToolTip">
         <Setter Property="Background" Value="{DynamicResource ArkSurfaceHoverBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource ArkTextPrimaryBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource ArkBorderStrongBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource ArkBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Padding" Value="8,5"/>
+        <Setter Property="FontSize" Value="11.5"/>
     </Style>
 </ResourceDictionary>
