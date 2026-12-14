@@ -1,10 +1,12 @@
 param(
+    [switch]$SingleFile,
     [switch]$Offline,
     [switch]$NoPause
 )
 
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
+if ($Offline -and $SingleFile) { throw "Use -SingleFile for the online EXE or -Offline for the bundled ZIP." }
 
 $version = "0.1.8"
 $productName = "GUGU" + [char]0x65B9 + [char]0x821F + [char]0x5DE5 + [char]0x5177 + [char]0x7BB1
@@ -101,6 +103,14 @@ if ($LASTEXITCODE -ne 0) {
 if (-not (Test-Path $sourceExe)) {
     throw "Build output was not found: $sourceExe"
 }
+
+$singleDirectory = Join-Path $outputRoot "Standalone"
+$singleExe = Join-Path $singleDirectory "$productName.exe"
+New-Item -ItemType Directory -Path $singleDirectory -Force | Out-Null
+Copy-Item -LiteralPath $sourceExe -Destination $singleExe -Force
+Write-Host "Standalone: $singleExe"
+Write-Host "SHA256: $((Get-FileHash -LiteralPath $singleExe -Algorithm SHA256).Hash)"
+if ($SingleFile) { return }
 
 New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
 Copy-Item -LiteralPath $sourceExe -Destination $releaseExe

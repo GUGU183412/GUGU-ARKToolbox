@@ -28,6 +28,10 @@
     <Reference Include="System.IO.Compression.FileSystem" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="..\Patches\catalog.json">
+      <Link>Patches\catalog.json</Link>
+      <LogicalName>GuguToolbox.Patches.catalog.json</LogicalName>
+    </EmbeddedResource>
     <Compile Include="Program.cs" />
     <Compile Include="MarkerTests.cs" />
     <Compile Include="ResourceMapTests.cs" />

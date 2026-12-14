@@ -43,6 +43,7 @@ namespace GuguToolbox.PatchTests
             Run("managed patch catalog", TestPatchCatalog);
             Run("partial releases, extra fonts and editions", TestPatchChoices);
             Run("partial catalog updates preserve previous installs", TestPatchHistory);
+            Run("single executable offline catalog bootstrap", TestEmbeddedCatalog);
             Run("independent font and text download plan", TestComponentPlans);
             Run("managed patch switch and rollback", TestManagedPatch);
             Run("managed patch tampering and conflicts", TestPatchConflict);
@@ -422,10 +423,24 @@ namespace GuguToolbox.PatchTests
             RejectInvalid(package.Validate);
         }
 
+        private static void TestEmbeddedCatalog()
+        {
+            var empty = Path.Combine(Path.GetTempPath(), "GuguStandalone-" + Guid.NewGuid().ToString("N"));
+            var expected = PatchCatalog.Parse(ReadSource(Path.Combine("Patches","catalog.json")));
+            var actual = new List<PatchVariant>(PatchCatalog.History(empty,empty));
+            AssertEqual(expected.Length,actual.Count,"all variants embedded");
+            foreach (var item in expected)
+                AssertTrue(actual.Exists(p => p.File==item.File && p.Sha256==item.Sha256 &&
+                    p.Parts?.Typeface.Sha256==item.Parts?.Typeface.Sha256),"embedded manifest must match the release");
+            AssertFalse(Directory.Exists(empty),"opening the catalog must not write files");
+        }
+
         private static void TestPatchHistory()
         {
             var serializer = new System.Web.Script.Serialization.JavaScriptSerializer();
             var sample = PatchCatalog.Parse(ReadSource(Path.Combine("Patches","catalog.json")))[0];
+            sample.Version="9999.1";
+            sample.File=$"GUGU-{sample.Version}-{sample.Edition}-{sample.Font}.zip";
             var cache=Path.Combine(Path.GetTempPath(),"GuguCatalog-"+Guid.NewGuid().ToString("N"));
             try
             {
@@ -439,7 +454,7 @@ namespace GuguToolbox.PatchTests
                 sample.File=$"GUGU-{sample.Version}-{sample.Edition}-Test.zip";
                 PatchCatalog.SaveCatalog(cache, serializer.Serialize(new[]{sample})+new string(' ',70000));
                 AssertEqual(3,Directory.GetFiles(cache).Length,"cache identical catalogs only once");
-                AssertEqual(3,System.Linq.Enumerable.Count(PatchCatalog.History(cache,cache)),"same version and replacement hashes preserved");
+                AssertEqual(3,System.Linq.Enumerable.Count(PatchCatalog.History(cache,cache),p=>p.Version==sample.Version),"same version and replacement hashes preserved");
             }
             finally { if(Directory.Exists(cache)) Directory.Delete(cache,true); }
         }

@@ -96,6 +96,15 @@ namespace GuguToolbox
             return packages.OrderByDescending(p => new Version(p.Version)).ToArray();
         }
 
+        private static IEnumerable<PatchVariant> EmbeddedPackages()
+        {
+            using (var stream = typeof(PatchCatalog).Assembly.GetManifestResourceStream("GuguToolbox.Patches.catalog.json"))
+            {
+                if (stream == null) throw new InvalidDataException("工具箱缺少内置汉化清单。");
+                using (var reader = new StreamReader(stream)) return Parse(reader.ReadToEnd());
+            }
+        }
+
         internal static IEnumerable<PatchVariant> History(string folder, string cache)
         {
             var files = new List<string>();
@@ -111,6 +120,8 @@ namespace GuguToolbox
                 }
                 catch (Exception ex) { System.Diagnostics.Trace.WriteLine(ex.Message); }
             }
+            // Keep the built-in choices available offline, even with a partial online update.
+            items.AddRange(EmbeddedPackages());
             return items.OrderByDescending(p => new Version(p.Version))
                 .GroupBy(p => p.File + ":" + p.Sha256, StringComparer.OrdinalIgnoreCase)
                 .Select(g => g.FirstOrDefault(p => p.Parts != null) ?? g.First());

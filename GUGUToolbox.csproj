@@ -103,9 +103,9 @@
     <Compile Include="Maps\ResourceChart.cs" />
     <Compile Include="Maps\MapCache.cs" />
     <Compile Include="Maps\MapManifest.cs" />
-    <Content Include="Patches\catalog.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
+    <EmbeddedResource Include="Patches\catalog.json">
+      <LogicalName>GuguToolbox.Patches.catalog.json</LogicalName>
+    </EmbeddedResource>
     <Compile Include="ToolboxSettings.cs" />
     <Compile Include="RoundedTabItem.cs">
       <SubType>Code</SubType>
@@ -120,9 +120,7 @@
     <None Include="App.config" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="icon.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Resource>
+    <Resource Include="icon.png" />
     <Resource Include="icon.ico">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Resource>

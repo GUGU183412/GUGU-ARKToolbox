@@ -96,11 +96,17 @@ GUGU方舟工具箱是一款专为《方舟:生存飞升》(ARK: Survival Ascend
 
 ## 📦 下载安装
 
-### 方式一: 直接下载
+### [下载单文件版 EXE（推荐，325 KiB）](https://github.com/GUGU183412/GUGU-ARKToolbox/releases/download/v0.1.8/GUGU-ARKToolbox.exe)
+
+下载 `GUGU-ARKToolbox.exe` 后可直接运行，需 Windows 和 .NET Framework 4.8。图标和初始汉化清单已内置，首次使用汉化组件或资源地图时按需联网下载，缓存与个人设置保存在 `%LOCALAPPDATA%\GuguToolbox`。分享时只需发送这个 EXE。
+
+使用 `.\release.ps1 -SingleFile -NoPause` 构建到 `发布版本\Standalone`。此模式不会覆盖已发布的 ZIP。
+
+### ZIP 版下载
 1. 下载[轻量版](https://github.com/GUGU183412/GUGU-ARKToolbox/releases/download/v0.1.8/GUGU-ARKToolbox-v0.1.8.zip)，按需获取汉化和地图。网络不便时可选择[离线版](https://github.com/GUGU183412/GUGU-ARKToolbox/releases/download/v0.1.8/GUGU-ARKToolbox-v0.1.8-offline.zip)，已内置五个汉化组件与资源地图。
 2. 完整解压 ZIP，保留原有目录结构。启动 `GUGU方舟工具箱V0.1.8.exe`，在「汉化补丁」里选择名称显示和字体。请先退出游戏再安装。
 
-### 方式二: 源码编译
+### 源码编译
 
 ### 编译项目
 1. 在 Visual Studio 中打开项目
